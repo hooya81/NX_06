@@ -10,12 +10,12 @@ namespace NxAsmBuild
 {
     /// <summary>
     /// txt 의 [경로 / 행렬] 정보를 읽어 NX 어셈블리를 만드는 프로그램 (sepython2.py 의 NX 버전)
-    /// 실행 : run_managed.exe NxAsmBuild.dll &lt;ITEM_ID&gt; &lt;REV&gt; &lt;PATH&gt; &lt;NAME&gt;
+    /// 실행 : NxAsmBuild.exe &lt;ITEM_ID&gt; &lt;REV&gt; &lt;PATH&gt; &lt;NAME&gt;
     ///   읽는 파일 : &lt;PATH&gt;\&lt;ITEM_ID&gt;.txt
     ///   저장 파일 : &lt;PATH&gt;\&lt;ITEM_ID&gt;.prt
     /// txt 한 줄 형식 : 경로 [TAB] (사용 안 함) [TAB] 행렬 16개(공백 구분)
     /// </summary>
-    public static class Program
+    public static class AsmBuilder
     {
         // ---------------- 설정값 ----------------
         const double gd_UNIT_SCALE = 1000.0;          // Solid Edge(m) -> NX(mm) 위치 배율
@@ -26,13 +26,16 @@ namespace NxAsmBuild
 
         static Session go_session;
 
-        public static void Main(string[] args)
+        /// <summary>
+        /// 본 작업 (Launcher 에서 호출). 반환값 : 0 = 성공, 1 = 실패, 9 = 인자 오류
+        /// </summary>
+        public static int run(string[] args)
         {
             // 인자 4개 확인
             if (args.Length < 4)
             {
-                Console.WriteLine("사용법: NxAsmBuild.dll <ITEM_ID> <REV> <PATH> <NAME>");
-                return;
+                Console.WriteLine("사용법: NxAsmBuild.exe <ITEM_ID> <REV> <PATH> <NAME>");
+                return 9;
             }
 
             string ls_id = args[0];
@@ -48,7 +51,7 @@ namespace NxAsmBuild
             if (!File.Exists(ls_open_file))
             {
                 Console.WriteLine($"{ls_open_file} 파일이 존재하지 않습니다.");
-                return;
+                return 1;
             }
             List<string> ll_lines = load_lines(ls_open_file);
 
@@ -60,6 +63,7 @@ namespace NxAsmBuild
             }
 
             Part lo_asm = null;
+            int li_result = 0;
             try
             {
                 // 3) 새 어셈블리 파트 생성 + 속성 입력
@@ -87,6 +91,7 @@ namespace NxAsmBuild
             {
                 Console.WriteLine("에러: " + lo_ex.Message);
                 Console.WriteLine(lo_ex.StackTrace);
+                li_result = 1;
             }
             finally
             {
@@ -101,6 +106,8 @@ namespace NxAsmBuild
                     Console.WriteLine("Assembly 닫기 실패");
                 }
             }
+
+            return li_result;
         }
 
         /// <summary>
@@ -247,8 +254,5 @@ namespace NxAsmBuild
             Console.WriteLine($"  {lo_mx.Zx,12:F6} {lo_mx.Zy,12:F6} {lo_mx.Zz,12:F6} {0,12:F6}");
             Console.WriteLine($"  {lo_pt.X,12:F6} {lo_pt.Y,12:F6} {lo_pt.Z,12:F6} {1,12:F6}");
         }
-
-        // NX 가 실행 후 dll 을 바로 해제하도록 설정
-        public static int GetUnloadOption(string ls_dummy) => (int)Session.LibraryUnloadOption.Immediately;
     }
 }

@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>Library</OutputType>
+    <OutputType>Exe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>NxAsmBuild</AssemblyName>
     <RootNamespace>NxAsmBuild</RootNamespace>
@@ -25,7 +25,7 @@
     </Reference>
   </ItemGroup>
 
-  <!-- 빌드 후 make_asm.bat 을 dll 옆으로 복사 -->
+  <!-- 빌드 후 make_asm.bat 을 exe 옆으로 복사 -->
   <ItemGroup>
     <None Include="..\make_asm.bat" Link="make_asm.bat">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
