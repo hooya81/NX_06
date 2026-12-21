@@ -1,8 +1,5 @@
-﻿﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.IO.Pipes;
-using System.Text;
+﻿using System.Collections.Generic;
+using System.Linq;
 
 namespace NxUtil_MbomFlow.Core
 {
@@ -13,11 +10,6 @@ namespace NxUtil_MbomFlow.Core
     /// </summary>
     public static class DocCount
     {
-        const int gi_TIMEOUT_MS = 2000;   // NX 응답 대기 시간(ms)
-
-        // NX 프로세스(PID)별 파이프 이름
-        public static string get_pipe_name(int li_pid) => "NxUtil_MbomFlow_" + li_pid;
-
         /// <summary>
         /// 열린 문서 개수 (확인 불가 시 -1 : DocWatch 미설치 또는 NX 응답 없음)
         /// </summary>
@@ -32,26 +24,8 @@ namespace NxUtil_MbomFlow.Core
         /// </summary>
         public static List<string> get_doc_list(int li_pid)
         {
-            try
-            {
-                using (NamedPipeClientStream lo_client = new NamedPipeClientStream(".", get_pipe_name(li_pid), PipeDirection.In))
-                {
-                    lo_client.Connect(gi_TIMEOUT_MS);   // NX 의 DocWatch 에 연결
-
-                    List<string> ll_docs = new List<string>();
-                    StreamReader lo_reader = new StreamReader(lo_client, Encoding.UTF8);
-                    string ls_line;
-
-                    while ((ls_line = lo_reader.ReadLine()) != null)
-                        if (ls_line.Trim() != "") ll_docs.Add(ls_line);   // 빈 줄 제외
-
-                    return ll_docs;
-                }
-            }
-            catch (Exception)
-            {
-                return null;   // 시간 초과(DocWatch 미설치 등) 또는 통신 오류
-            }
+            List<string> ll_res = NxPipe.send_request(li_pid, "COUNT");
+            return ll_res?.Where(ls => ls.Trim() != "").ToList();   // 빈 줄 제외
         }
     }
 }

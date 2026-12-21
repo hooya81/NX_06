@@ -17,6 +17,6 @@ if "%UGII_BASE_DIR%"=="" (
     exit /b 8
 )
 
-rem NX 화면 없이 실행 (NX 설치 + 라이선스 필요, run_managed.exe 사용 안 함)
+rem 실행 중인 NX(DocWatch 설치)가 있으면 그 NX 에서 생성, 없으면 화면 없는 별도 NX 세션으로 생성
 "%~dp0NxUtil_MbomFlow.Build.exe" "%~1" "%~2" "%~3" "%~4"
 exit /b %ERRORLEVEL%

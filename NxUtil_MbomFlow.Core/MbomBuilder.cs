@@ -25,12 +25,22 @@ namespace NxUtil_MbomFlow.Core
         const string gs_ATTR_NAME = "DB_PART_NAME";   // 속성 : 이름
 
         static Session go_session;
+        static TextWriter go_out = Console.Out;   // 로그 출력 대상 (exe : 콘솔, NX 안 : 파이프 응답)
+
+        /// <summary>
+        /// 어셈블리 생성 (별도 세션용 : 콘솔 출력, 끝나면 모두 닫음). 반환값 : 0 = 성공, 1 = 실패
+        /// </summary>
+        public static int make_mbom(string ls_id, string ls_rev, string ls_dir, string ls_name)
+            => make_mbom(ls_id, ls_rev, ls_dir, ls_name, Console.Out, true);
 
         /// <summary>
         /// 어셈블리 생성. 반환값 : 0 = 성공, 1 = 실패
+        ///   lo_out   : 로그 출력 대상
+        ///   lo_close : true = 끝나면 모든 파트 닫기 (별도 세션), false = 결과를 화면에 표시하고 다른 파트는 그대로 (실행 중인 NX)
         /// </summary>
-        public static int make_mbom(string ls_id, string ls_rev, string ls_dir, string ls_name)
+        public static int make_mbom(string ls_id, string ls_rev, string ls_dir, string ls_name, TextWriter lo_out, bool lo_close)
         {
+            go_out = lo_out;
             string ls_open_file = Path.Combine(ls_dir, ls_id + ".txt");
             string ls_save_file = Path.Combine(ls_dir, ls_id + ".prt");
 
@@ -39,16 +49,17 @@ namespace NxUtil_MbomFlow.Core
             // 1) txt 읽기 (빈 줄 제외)
             if (!File.Exists(ls_open_file))
             {
-                Console.WriteLine($"{ls_open_file} 파일이 존재하지 않습니다.");
+                go_out.WriteLine($"{ls_open_file} 파일이 존재하지 않습니다.");
                 return 1;
             }
             List<string> ll_lines = load_lines(ls_open_file);
 
-            // 2) 이전 결과 파일 삭제
+            // 2) 이전 결과 파일 삭제 (실행 중인 NX 에 열려 있으면 먼저 닫음)
+            close_loaded_part(ls_save_file);
             if (File.Exists(ls_save_file))
             {
                 File.Delete(ls_save_file);
-                Console.WriteLine($"{ls_save_file} 이전 파일 삭제됨");
+                go_out.WriteLine($"{ls_save_file} 이전 파일 삭제됨");
             }
 
             Part lo_asm = null;
@@ -74,29 +85,71 @@ namespace NxUtil_MbomFlow.Core
                 // 5) 저장 (새로 만든 placeholder 부품도 함께 저장)
                 PartSaveStatus lo_save = lo_asm.Save(BasePart.SaveComponents.True, BasePart.CloseAfterSave.False);
                 lo_save.Dispose();
-                Console.WriteLine($"저장 완료 {ls_save_file}");
+                go_out.WriteLine($"저장 완료 {ls_save_file}");
             }
             catch (Exception lo_ex)
             {
-                Console.WriteLine("에러: " + lo_ex.Message);
-                Console.WriteLine(lo_ex.StackTrace);
+                go_out.WriteLine("에러: " + lo_ex.Message);
+                go_out.WriteLine(lo_ex.StackTrace);
                 li_result = 1;
             }
             finally
             {
-                // 6) 열린 파트 모두 닫기
-                try
-                {
-                    go_session.Parts.CloseAll(BasePart.CloseModified.CloseModified, null);
-                    Console.WriteLine("Assembly 닫힘");
-                }
-                catch (Exception)
-                {
-                    Console.WriteLine("Assembly 닫기 실패");
-                }
+                // 6) 마무리 : 별도 세션이면 모두 닫고, 실행 중인 NX 면 결과를 화면에 표시
+                if (lo_close) set_close_all();
+                else if (li_result == 0) set_display(lo_asm);
+                else set_close_part(lo_asm);   // 실패한 어셈블리만 닫음 (사용자 파트는 그대로)
             }
 
             return li_result;
+        }
+
+        // 열린 파트 모두 닫기 (별도 세션 전용)
+        static void set_close_all()
+        {
+            try
+            {
+                go_session.Parts.CloseAll(BasePart.CloseModified.CloseModified, null);
+                go_out.WriteLine("Assembly 닫힘");
+            }
+            catch (Exception)
+            {
+                go_out.WriteLine("Assembly 닫기 실패");
+            }
+        }
+
+        // 만든 어셈블리를 화면에 표시 (실행 중인 NX)
+        static void set_display(Part lo_asm)
+        {
+            try
+            {
+                go_session.Parts.SetActiveDisplay(lo_asm, DisplayPartOption.AllowAdditional, PartDisplayPartWorkPartOption.UseLast, out PartLoadStatus lo_load);
+                lo_load.Dispose();
+                go_out.WriteLine("Assembly 화면 표시");
+            }
+            catch (Exception lo_ex)
+            {
+                go_out.WriteLine("Assembly 화면 표시 실패: " + lo_ex.Message);
+            }
+        }
+
+        // 파트 하나만 닫기 (저장 안 함)
+        static void set_close_part(Part lo_part)
+        {
+            try { lo_part?.Close(BasePart.CloseWholeTree.False, BasePart.CloseModified.CloseModified, null); }
+            catch (Exception) { }
+        }
+
+        // 같은 경로의 파트가 이미 열려 있으면 닫기 (이전 결과 파일을 지우기 전에)
+        static void close_loaded_part(string ls_file)
+        {
+            foreach (BasePart lo_part in go_session.Parts)
+            {
+                if (!string.Equals(lo_part.FullPath, ls_file, StringComparison.OrdinalIgnoreCase)) continue;
+                set_close_part(lo_part as Part);
+                go_out.WriteLine($"{ls_file} 열려 있던 파트 닫음");
+                return;
+            }
         }
 
         /// <summary>
@@ -142,11 +195,11 @@ namespace NxUtil_MbomFlow.Core
                 // 같은 경로에 빈 파트 생성 (저장은 어셈블리 저장 시 함께)
                 Directory.CreateDirectory(Path.GetDirectoryName(ls_path));
                 make_new_part(ls_path);
-                Console.WriteLine($"[missing] {ls_path} 파일없음 -> placeholder로 삽입");
+                go_out.WriteLine($"[missing] {ls_path} 파일없음 -> placeholder로 삽입");
             }
             else
             {
-                Console.WriteLine($"[ok] {ls_path} 삽입");
+                go_out.WriteLine($"[ok] {ls_path} 삽입");
             }
 
             get_nx_matrix(ll_m, out Point3d lo_pt, out Matrix3x3 lo_mx);
@@ -222,11 +275,11 @@ namespace NxUtil_MbomFlow.Core
         {
             lo_comp.GetPosition(out Point3d lo_pt, out Matrix3x3 lo_mx);
 
-            Console.WriteLine(ls_label);
-            Console.WriteLine($"  {lo_mx.Xx,12:F6} {lo_mx.Xy,12:F6} {lo_mx.Xz,12:F6} {0,12:F6}");
-            Console.WriteLine($"  {lo_mx.Yx,12:F6} {lo_mx.Yy,12:F6} {lo_mx.Yz,12:F6} {0,12:F6}");
-            Console.WriteLine($"  {lo_mx.Zx,12:F6} {lo_mx.Zy,12:F6} {lo_mx.Zz,12:F6} {0,12:F6}");
-            Console.WriteLine($"  {lo_pt.X,12:F6} {lo_pt.Y,12:F6} {lo_pt.Z,12:F6} {1,12:F6}");
+            go_out.WriteLine(ls_label);
+            go_out.WriteLine($"  {lo_mx.Xx,12:F6} {lo_mx.Xy,12:F6} {lo_mx.Xz,12:F6} {0,12:F6}");
+            go_out.WriteLine($"  {lo_mx.Yx,12:F6} {lo_mx.Yy,12:F6} {lo_mx.Yz,12:F6} {0,12:F6}");
+            go_out.WriteLine($"  {lo_mx.Zx,12:F6} {lo_mx.Zy,12:F6} {lo_mx.Zz,12:F6} {0,12:F6}");
+            go_out.WriteLine($"  {lo_pt.X,12:F6} {lo_pt.Y,12:F6} {lo_pt.Z,12:F6} {1,12:F6}");
         }
     }
 }

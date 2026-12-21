@@ -9,6 +9,11 @@
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
 
+  <!-- DocWatch : NX 메인 스레드 전달용 (Control.Invoke) -->
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+
   <!-- NX Open 참조 : 환경변수 UGII_BASE_DIR 기준 (NX 설치 폴더) -->
   <ItemGroup>
     <Reference Include="NXOpen">
