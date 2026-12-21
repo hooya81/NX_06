@@ -1,25 +1,25 @@
-﻿using System;
+﻿﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
+using System.IO.Pipes;
+using System.Text;
 
 namespace NxUtil_MbomFlow.Core
 {
     /// <summary>
     /// 외부 프로그램(NxUtil_MbomFlow.Close 등)에서 호출하는 열린 문서 조회 함수
-    /// NX 안에 로드된 DocWatch 가 기록한 파일을 읽어서 돌려줌
+    /// 실행 중인 NX 안의 DocWatch 에 파이프로 바로 물어봄 (파일 사용 안 함)
     /// ※ 이 클래스는 NXOpen 을 쓰지 않으므로 NX 밖에서 호출해도 NX 세션이 생기지 않음
     /// </summary>
     public static class DocCount
     {
-        // 기록 폴더 : %TEMP%\NxUtil_MbomFlow
-        public static readonly string gs_watch_dir = Path.Combine(Path.GetTempPath(), "NxUtil_MbomFlow");
+        const int gi_TIMEOUT_MS = 2000;   // NX 응답 대기 시간(ms)
 
-        // NX 프로세스(PID)별 기록 파일 경로
-        public static string get_record_file(int li_pid) => Path.Combine(gs_watch_dir, li_pid + ".txt");
+        // NX 프로세스(PID)별 파이프 이름
+        public static string get_pipe_name(int li_pid) => "NxUtil_MbomFlow_" + li_pid;
 
         /// <summary>
-        /// 열린 문서 개수 (확인 불가 시 -1 : DocWatch 미로드 또는 파일 읽기 실패)
+        /// 열린 문서 개수 (확인 불가 시 -1 : DocWatch 미설치 또는 NX 응답 없음)
         /// </summary>
         public static int get_doc_count(int li_pid)
         {
@@ -32,16 +32,25 @@ namespace NxUtil_MbomFlow.Core
         /// </summary>
         public static List<string> get_doc_list(int li_pid)
         {
-            string ls_file = get_record_file(li_pid);
-            if (!File.Exists(ls_file)) return null;   // DocWatch 가 로드되지 않음
-
             try
             {
-                return File.ReadAllLines(ls_file).Where(ls => ls.Trim() != "").ToList();   // 빈 줄 제외
+                using (NamedPipeClientStream lo_client = new NamedPipeClientStream(".", get_pipe_name(li_pid), PipeDirection.In))
+                {
+                    lo_client.Connect(gi_TIMEOUT_MS);   // NX 의 DocWatch 에 연결
+
+                    List<string> ll_docs = new List<string>();
+                    StreamReader lo_reader = new StreamReader(lo_client, Encoding.UTF8);
+                    string ls_line;
+
+                    while ((ls_line = lo_reader.ReadLine()) != null)
+                        if (ls_line.Trim() != "") ll_docs.Add(ls_line);   // 빈 줄 제외
+
+                    return ll_docs;
+                }
             }
-            catch (IOException)
+            catch (Exception)
             {
-                return null;   // NX 가 쓰는 중이면 확인 불가
+                return null;   // 시간 초과(DocWatch 미설치 등) 또는 통신 오류
             }
         }
     }

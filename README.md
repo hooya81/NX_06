@@ -14,9 +14,9 @@
 
 ## NxUtil_MbomFlow.Core.dll 함수
 - `MbomBuilder.make_mbom(ITEM_ID, REV, PATH, NAME)` : `<PATH>\<ITEM_ID>.txt` 를 읽어 `<PATH>\<ITEM_ID>.prt` 생성 (0 = 성공, 1 = 실패)
-- `DocCount.get_doc_count(pid)` : 열린 문서 수 (-1 = 확인 불가)
+- `DocCount.get_doc_count(pid)` : NX 에 파이프로 물어봐 열린 문서 수 반환 (2초 안에 응답 없으면 -1)
 - `DocCount.get_doc_list(pid)` : 열린 문서 경로 목록
-- `DocWatch.Startup()` : NX 시작 시 자동 호출 — 열린 문서를 `%TEMP%\NxUtil_MbomFlow\<PID>.txt` 에 기록
+- `DocWatch.Startup()` : NX 시작 시 자동 호출 — 열린 문서 목록을 메모리에 들고, 파이프(`NxUtil_MbomFlow_<PID>`)로 물어보면 답함 (파일 기록 없음)
 
 ## 사용법
 - `NxUtil_MbomFlow_Build.bat <ITEM_ID> <REV> <PATH> <NAME>`
@@ -27,7 +27,7 @@
 1. 폴더 생성 : 예) `C:\NX_CUSTOM\startup`
 2. 빌드된 `NxUtil_MbomFlow.Core.dll` 을 위 `startup` 폴더에 복사 (예전 `NxPartWatch.dll` 이 있으면 삭제)
 3. 환경변수 `UGII_USER_DIR = C:\NX_CUSTOM` 설정 (이미 쓰는 사용자 폴더가 있으면 그 폴더의 `startup` 에 복사)
-4. NX 재시작 → `%TEMP%\NxUtil_MbomFlow\<NX PID>.txt` 파일이 생기면 정상
+4. NX 재시작 후 파트를 연 상태에서 `NxUtil_MbomFlow_Close.bat 1` 실행 → 열린 문서 경로가 출력되면 정상
 
 ## 이전 이름
 | 이전 | 현재 |

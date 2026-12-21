@@ -78,7 +78,6 @@ namespace NxUtil_MbomFlow.Close
                 }
             }
 
-            del_old_files();   // 종료된 NX 의 기록 파일 정리
             return li_result;
         }
 
@@ -87,7 +86,7 @@ namespace NxUtil_MbomFlow.Close
         /// </summary>
         static void print_docs(Process lo_proc, int li_count)
         {
-            Console.WriteLine($"[NX PID {lo_proc.Id}] 열린 문서 수: {(li_count < 0 ? "확인 불가 (NxUtil_MbomFlow.Core.dll 이 NX 에 로드되지 않음)" : li_count.ToString())}");
+            Console.WriteLine($"[NX PID {lo_proc.Id}] 열린 문서 수: {(li_count < 0 ? "확인 불가 (NX 응답 없음 - startup 에 NxUtil_MbomFlow.Core.dll 확인)" : li_count.ToString())}");
             if (li_count <= 0) return;
 
             foreach (string ls_doc in DocCount.get_doc_list(lo_proc.Id) ?? new List<string>()) Console.WriteLine($"  {ls_doc}");
@@ -132,22 +131,6 @@ namespace NxUtil_MbomFlow.Close
             catch (Exception lo_ex)
             {
                 Console.WriteLine($"  -> 종료 실패: {lo_ex.Message}");
-            }
-        }
-
-        /// <summary>
-        /// 이미 종료된 NX 의 기록 파일 삭제 (강제 종료 시 남는 파일 정리)
-        /// </summary>
-        static void del_old_files()
-        {
-            if (!Directory.Exists(DocCount.gs_watch_dir)) return;
-
-            HashSet<string> ll_alive = new HashSet<string>(Process.GetProcessesByName(gs_NX_PROC).Select(lo => lo.Id.ToString()));
-
-            foreach (string ls_file in Directory.GetFiles(DocCount.gs_watch_dir, "*.txt"))
-            {
-                if (ll_alive.Contains(Path.GetFileNameWithoutExtension(ls_file))) continue;   // 실행 중인 NX 파일은 유지
-                try { File.Delete(ls_file); } catch (Exception) { }
             }
         }
     }
