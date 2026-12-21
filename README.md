@@ -21,13 +21,13 @@
 ## 사용법
 - `NxUtil_MbomFlow_Build.bat <ITEM_ID> <REV> <PATH> <NAME>`
 - `NxUtil_MbomFlow_Close.bat 0` : 열린 문서를 저장하지 않고 NX 종료
-- `NxUtil_MbomFlow_Close.bat 1` : 열린 문서가 있으면 건너뜀, 없으면 종료
+- `NxUtil_MbomFlow_Close.bat 1` : 열린 문서가 있으면 저장하지 않고 종료, 없으면 정상 종료 (확인 불가 시 건너뜀)
 
 ## NX 에 Core dll 설치 (close 의 열린 문서 확인용)
 1. 폴더 생성 : 예) `C:\NX_CUSTOM\startup`
 2. 빌드된 `NxUtil_MbomFlow.Core.dll` 을 위 `startup` 폴더에 복사 (예전 `NxPartWatch.dll` 이 있으면 삭제)
 3. 환경변수 `UGII_USER_DIR = C:\NX_CUSTOM` 설정 (이미 쓰는 사용자 폴더가 있으면 그 폴더의 `startup` 에 복사)
-4. NX 재시작 후 파트를 연 상태에서 `NxUtil_MbomFlow_Close.bat 1` 실행 → 열린 문서 경로가 출력되면 정상
+4. NX 재시작 후 파트를 연 상태에서 `NxUtil_MbomFlow_Close.bat 1` 실행 → 열린 문서 경로가 출력되고 저장 없이 종료되면 정상
 
 ## 이전 이름
 | 이전 | 현재 |
