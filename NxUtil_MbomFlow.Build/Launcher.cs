@@ -2,14 +2,14 @@
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using NxPartWatch;
+using NxUtil_MbomFlow.Core;
 
-namespace NxAsmBuild
+namespace NxUtil_MbomFlow.Build
 {
     /// <summary>
     /// 실행 진입점
-    /// 인자 확인 → NX 설치 폴더(UGII_BASE_DIR)의 NXOpen dll 을 찾도록 설정 → NxPartWatch.dll 의 AsmBuilder.make_asm 호출
-    /// 실행 : NxAsmBuild.exe &lt;ITEM_ID&gt; &lt;REV&gt; &lt;PATH&gt; &lt;NAME&gt;
+    /// 인자 확인 → NX 설치 폴더(UGII_BASE_DIR)의 NXOpen dll 을 찾도록 설정 → NxUtil_MbomFlow.Core.dll 의 MbomBuilder.make_mbom 호출
+    /// 실행 : NxUtil_MbomFlow.Build.exe &lt;ITEM_ID&gt; &lt;REV&gt; &lt;PATH&gt; &lt;NAME&gt;
     /// </summary>
     internal static class Launcher
     {
@@ -20,7 +20,7 @@ namespace NxAsmBuild
             // 인자 4개 확인
             if (args.Length < 4)
             {
-                Console.WriteLine("사용법: NxAsmBuild.exe <ITEM_ID> <REV> <PATH> <NAME>");
+                Console.WriteLine("사용법: NxUtil_MbomFlow.Build.exe <ITEM_ID> <REV> <PATH> <NAME>");
                 return 9;
             }
 
@@ -45,7 +45,7 @@ namespace NxAsmBuild
 
         // NXOpen 을 쓰는 코드는 별도 메서드로 분리 (위 등록 전에 NXOpen dll 이 로드되는 것 방지)
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static int run_build(string[] args) => AsmBuilder.make_asm(args[0], args[1], args[2], args[3]);
+        static int run_build(string[] args) => MbomBuilder.make_mbom(args[0], args[1], args[2], args[3]);
 
         // 못 찾은 dll 을 NXBIN\managed 에서 찾아 로드
         static Assembly on_assembly_resolve(object lo_sender, ResolveEventArgs lo_e)

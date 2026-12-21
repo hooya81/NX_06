@@ -4,15 +4,15 @@ using System.Diagnostics;
 using System.IO;
 using NXOpen;
 
-namespace NxPartWatch
+namespace NxUtil_MbomFlow.Core
 {
     /// <summary>
     /// [NX 안에서 실행 - 열린 문서 기록] NX 시작 시 자동으로 로드되어, 열린 파트 목록을 파일로 기록
-    /// 기록 위치 : %TEMP%\NxPartWatch\&lt;NX PID&gt;.txt  (한 줄에 파트 경로 하나, 없으면 빈 파일)
+    /// 기록 위치 : %TEMP%\NxUtil_MbomFlow\&lt;NX PID&gt;.txt  (한 줄에 파트 경로 하나, 없으면 빈 파일)
     /// 파트를 열기/새로 만들기/닫기 할 때마다 파일을 다시 씀 → 외부에서는 DocCount.get_doc_count() 로 조회
     /// 설치 : 이 dll 을 NX 의 startup 폴더에 복사 (예: %UGII_USER_DIR%\startup)
     /// </summary>
-    public static class PartWatch
+    public static class DocWatch
     {
         static Session go_session;
         static string gs_file;   // 기록 파일 경로
@@ -38,7 +38,7 @@ namespace NxPartWatch
             }
             catch (Exception lo_ex)
             {
-                Console.WriteLine("NxPartWatch 시작 실패: " + lo_ex.Message);
+                Console.WriteLine("NxDocWatch 시작 실패: " + lo_ex.Message);
             }
             return 0;
         }

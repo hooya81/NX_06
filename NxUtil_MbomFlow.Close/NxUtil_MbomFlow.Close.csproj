@@ -3,20 +3,20 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net48</TargetFramework>
-    <AssemblyName>NxClose</AssemblyName>
-    <RootNamespace>NxClose</RootNamespace>
+    <AssemblyName>NxUtil_MbomFlow.Close</AssemblyName>
+    <RootNamespace>NxUtil_MbomFlow.Close</RootNamespace>
     <LangVersion>latest</LangVersion>
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
 
   <!-- 열린 문서 조회 함수(DocCount) 사용 -->
   <ItemGroup>
-    <ProjectReference Include="..\..\NxPartWatch\NxPartWatch.csproj" />
+    <ProjectReference Include="..\NxUtil_MbomFlow.Core\NxUtil_MbomFlow.Core.csproj" />
   </ItemGroup>
 
-  <!-- 빌드 후 close.bat 을 exe 옆으로 복사 -->
+  <!-- 빌드 후 mbomflow_close.bat 을 exe 옆으로 복사 -->
   <ItemGroup>
-    <None Include="..\close.bat" Link="close.bat">
+    <None Include="mbomflow_close.bat">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

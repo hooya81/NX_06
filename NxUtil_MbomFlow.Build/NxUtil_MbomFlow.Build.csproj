@@ -3,20 +3,20 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net48</TargetFramework>
-    <AssemblyName>NxAsmBuild</AssemblyName>
-    <RootNamespace>NxAsmBuild</RootNamespace>
+    <AssemblyName>NxUtil_MbomFlow.Build</AssemblyName>
+    <RootNamespace>NxUtil_MbomFlow.Build</RootNamespace>
     <LangVersion>latest</LangVersion>
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
 
-  <!-- 어셈블리 생성 함수(AsmBuilder) 사용 : NXOpen 참조는 NxPartWatch 에서 처리 -->
+  <!-- MBOM 생성 함수(MbomBuilder) 사용 : NXOpen 참조는 Core 에서 처리 -->
   <ItemGroup>
-    <ProjectReference Include="..\..\NxPartWatch\NxPartWatch.csproj" />
+    <ProjectReference Include="..\NxUtil_MbomFlow.Core\NxUtil_MbomFlow.Core.csproj" />
   </ItemGroup>
 
-  <!-- 빌드 후 make_asm.bat 을 exe 옆으로 복사 -->
+  <!-- 빌드 후 mbomflow_build.bat 을 exe 옆으로 복사 -->
   <ItemGroup>
-    <None Include="..\make_asm.bat" Link="make_asm.bat">
+    <None Include="mbomflow_build.bat">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

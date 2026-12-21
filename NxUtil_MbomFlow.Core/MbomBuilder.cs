@@ -6,17 +6,17 @@ using System.Text;
 using NXOpen;
 using NXOpen.Assemblies;
 
-namespace NxPartWatch
+namespace NxUtil_MbomFlow.Core
 {
     /// <summary>
-    /// txt 의 [경로 / 행렬] 정보를 읽어 NX 어셈블리를 만드는 함수 (sepython2.py 의 NX 버전)
-    /// 호출 : AsmBuilder.make_asm(ITEM_ID, REV, PATH, NAME)  ← NxAsmBuild.exe 등에서 호출
+    /// txt 의 [경로 / 행렬] 정보를 읽어 NX 어셈블리(MBOM)를 만드는 함수 (sepython2.py 의 NX 버전)
+    /// 호출 : MbomBuilder.make_mbom(ITEM_ID, REV, PATH, NAME)  ← NxUtil_MbomFlow.Build.exe 등에서 호출
     ///   호출한 프로세스의 NX 세션에서 동작 (exe 에서 부르면 화면 없는 별도 세션, NX 안에서 부르면 현재 세션)
     ///   읽는 파일 : &lt;PATH&gt;\&lt;ITEM_ID&gt;.txt
     ///   저장 파일 : &lt;PATH&gt;\&lt;ITEM_ID&gt;.prt
     /// txt 한 줄 형식 : 경로 [TAB] (사용 안 함) [TAB] 행렬 16개(공백 구분)
     /// </summary>
-    public static class AsmBuilder
+    public static class MbomBuilder
     {
         // ---------------- 설정값 ----------------
         const double gd_UNIT_SCALE = 1000.0;          // Solid Edge(m) -> NX(mm) 위치 배율
@@ -30,7 +30,7 @@ namespace NxPartWatch
         /// <summary>
         /// 어셈블리 생성. 반환값 : 0 = 성공, 1 = 실패
         /// </summary>
-        public static int make_asm(string ls_id, string ls_rev, string ls_dir, string ls_name)
+        public static int make_mbom(string ls_id, string ls_rev, string ls_dir, string ls_name)
         {
             string ls_open_file = Path.Combine(ls_dir, ls_id + ".txt");
             string ls_save_file = Path.Combine(ls_dir, ls_id + ".prt");

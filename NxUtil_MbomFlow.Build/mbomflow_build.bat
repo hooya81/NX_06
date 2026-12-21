@@ -1,14 +1,14 @@
 @echo off
 rem ============================================================
-rem  txt 행렬 정보로 NX 어셈블리 생성
-rem    make_asm.bat <ITEM_ID> <REV> <PATH> <NAME>
-rem    예) make_asm.bat A1234 A "D:\WORK\A1234" "STOCKER FRAME"
+rem  txt 행렬 정보로 NX 어셈블리(MBOM) 생성 - NxUtil_MbomFlow
+rem    mbomflow_build.bat <ITEM_ID> <REV> <PATH> <NAME>
+rem    예) mbomflow_build.bat A1234 A "D:\WORK\A1234" "STOCKER FRAME"
 rem  읽는 파일 : <PATH>\<ITEM_ID>.txt
 rem  저장 파일 : <PATH>\<ITEM_ID>.prt
 rem ============================================================
 
 if "%~4"=="" (
-    echo 사용법: make_asm.bat ^<ITEM_ID^> ^<REV^> ^<PATH^> ^<NAME^>
+    echo 사용법: mbomflow_build.bat ^<ITEM_ID^> ^<REV^> ^<PATH^> ^<NAME^>
     exit /b 9
 )
 
@@ -18,5 +18,5 @@ if "%UGII_BASE_DIR%"=="" (
 )
 
 rem NX 화면 없이 실행 (NX 설치 + 라이선스 필요, run_managed.exe 사용 안 함)
-"%~dp0NxAsmBuild.exe" "%~1" "%~2" "%~3" "%~4"
+"%~dp0NxUtil_MbomFlow.Build.exe" "%~1" "%~2" "%~3" "%~4"
 exit /b %ERRORLEVEL%

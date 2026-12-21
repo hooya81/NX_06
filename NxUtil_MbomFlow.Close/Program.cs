@@ -3,15 +3,15 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using NxPartWatch;
+using NxUtil_MbomFlow.Core;
 
-namespace NxClose
+namespace NxUtil_MbomFlow.Close
 {
     /// <summary>
     /// 실행 중인 NX(ugraf.exe)를 종료하는 프로그램
-    ///   NxClose.exe 0 : 열린 문서를 확인(목록 출력)한 뒤 저장하지 않고 강제 종료
-    ///   NxClose.exe 1 : 열린 문서가 있으면 건너뜀(skip), 없으면 종료
-    /// 열린 문서는 NxPartWatch.dll 의 DocCount.get_doc_count() 로 확인 (NX 에도 같은 dll 이 로드되어 있어야 함)
+    ///   NxUtil_MbomFlow.Close.exe 0 : 열린 문서를 확인(목록 출력)한 뒤 저장하지 않고 강제 종료
+    ///   NxUtil_MbomFlow.Close.exe 1 : 열린 문서가 있으면 건너뜀(skip), 없으면 종료
+    /// 열린 문서는 NxUtil_MbomFlow.Core.dll 의 DocCount.get_doc_count() 로 확인 (NX 에도 같은 dll 이 로드되어 있어야 함)
     /// 종료 코드 : 0 = 종료함, 1 = 열린 문서가 있어 건너뜀, 2 = 실행 중인 NX 없음, 9 = 인자 오류
     /// </summary>
     internal static class Program
@@ -31,7 +31,7 @@ namespace NxClose
             // 0, 1 외의 값은 오류
             if (ls_mode != "0" && ls_mode != "1")
             {
-                Console.WriteLine("사용법: NxClose.exe 0|1");
+                Console.WriteLine("사용법: NxUtil_MbomFlow.Close.exe 0|1");
                 Console.WriteLine("  0 : 열린 문서를 저장하지 않고 NX 종료");
                 Console.WriteLine("  1 : 열린 문서가 있으면 건너뜀, 없으면 NX 종료");
                 return gi_EXIT_BAD_ARG;
@@ -87,7 +87,7 @@ namespace NxClose
         /// </summary>
         static void print_docs(Process lo_proc, int li_count)
         {
-            Console.WriteLine($"[NX PID {lo_proc.Id}] 열린 문서 수: {(li_count < 0 ? "확인 불가 (NxPartWatch.dll 이 NX 에 로드되지 않음)" : li_count.ToString())}");
+            Console.WriteLine($"[NX PID {lo_proc.Id}] 열린 문서 수: {(li_count < 0 ? "확인 불가 (NxUtil_MbomFlow.Core.dll 이 NX 에 로드되지 않음)" : li_count.ToString())}");
             if (li_count <= 0) return;
 
             foreach (string ls_doc in DocCount.get_doc_list(lo_proc.Id) ?? new List<string>()) Console.WriteLine($"  {ls_doc}");
