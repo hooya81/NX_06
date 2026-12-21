@@ -14,6 +14,7 @@
 
 ## NxUtil_MbomFlow.Core.dll 함수
 - `MbomBuilder.make_mbom(ITEM_ID, REV, PATH, NAME)` : `<PATH>\<ITEM_ID>.txt` 를 읽어 `<PATH>\<ITEM_ID>.prt` 생성 (0 = 성공, 1 = 실패)
+  - txt 한 줄 : `prt 경로 [TAB] (사용 안 함) [TAB] NX 행렬 16개(mm)` — 0~2 X축, 4~6 Y축, 8~10 Z축, 위치 12~14 (또는 3·7·11)
 - `DocCount.get_doc_count(pid)` : NX 에 파이프로 물어봐 열린 문서 수 반환 (2초 안에 응답 없으면 -1)
 - `DocCount.get_doc_list(pid)` : 열린 문서 경로 목록
 - `DocWatch.Startup()` : NX 시작 시 자동 호출 — 열린 문서 목록을 메모리에 들고, 파이프(`NxUtil_MbomFlow_<PID>`)로 물어보면 답함 (파일 기록 없음)

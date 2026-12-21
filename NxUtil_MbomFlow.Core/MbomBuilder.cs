@@ -9,21 +9,20 @@ using NXOpen.Assemblies;
 namespace NxUtil_MbomFlow.Core
 {
     /// <summary>
-    /// txt 의 [경로 / 행렬] 정보를 읽어 NX 어셈블리(MBOM)를 만드는 함수 (sepython2.py 의 NX 버전)
+    /// txt 의 [경로 / 행렬] 정보를 읽어 NX 어셈블리(MBOM)를 만드는 함수
     /// 호출 : MbomBuilder.make_mbom(ITEM_ID, REV, PATH, NAME)  ← NxUtil_MbomFlow.Build.exe 등에서 호출
     ///   호출한 프로세스의 NX 세션에서 동작 (exe 에서 부르면 화면 없는 별도 세션, NX 안에서 부르면 현재 세션)
     ///   읽는 파일 : &lt;PATH&gt;\&lt;ITEM_ID&gt;.txt
     ///   저장 파일 : &lt;PATH&gt;\&lt;ITEM_ID&gt;.prt
-    /// txt 한 줄 형식 : prt 경로 [TAB] (사용 안 함) [TAB] 행렬 16개(공백 구분)
+    /// txt 한 줄 형식 : prt 경로 [TAB] (사용 안 함) [TAB] NX 행렬 16개(공백 구분, mm)
     /// </summary>
     public static class MbomBuilder
     {
         // ---------------- 설정값 ----------------
-        const double gd_UNIT_SCALE = 1000.0;          // Solid Edge(m) -> NX(mm) 위치 배율
         const string gs_REF_SET = "Entire Part";      // 부품 삽입 시 참조 세트
-        const string gs_ATTR_ID = "DB_PART_NO";       // 속성 : 품번 (SE: Document Number)
-        const string gs_ATTR_REV = "DB_PART_REV";     // 속성 : 리비전 (SE: Revision)
-        const string gs_ATTR_NAME = "DB_PART_NAME";   // 속성 : 이름 (SE: Project Name)
+        const string gs_ATTR_ID = "DB_PART_NO";       // 속성 : 품번
+        const string gs_ATTR_REV = "DB_PART_REV";     // 속성 : 리비전
+        const string gs_ATTR_NAME = "DB_PART_NAME";   // 속성 : 이름
 
         static Session go_session;
 
@@ -160,29 +159,28 @@ namespace NxUtil_MbomFlow.Core
         }
 
         /// <summary>
-        /// Solid Edge 4x4 행렬(16개) -> NX 위치점 + 방향행렬
-        /// SE 는 이동값이 12,13,14번(마지막 행), 단위 m
-        /// 이동값이 3,7,11번(마지막 열)에 있는 형식이면 자동으로 전치해서 읽음
+        /// NX 4x4 행렬(16개, mm) -> NX 위치점 + 방향행렬 (변환 없이 그대로 사용)
+        ///   0~2 : X축 (Xx Xy Xz),  4~6 : Y축 (Yx Yy Yz),  8~10 : Z축 (Zx Zy Zz)
+        ///   위치 : 12,13,14번 (마지막 행)  또는  3,7,11번 (마지막 열) — 값이 있는 쪽을 자동 선택
         /// </summary>
         static void get_nx_matrix(double[] ll_m, out Point3d lo_pt, out Matrix3x3 lo_mx)
         {
             double ld_row_t = Math.Abs(ll_m[12]) + Math.Abs(ll_m[13]) + Math.Abs(ll_m[14]);
             double ld_col_t = Math.Abs(ll_m[3]) + Math.Abs(ll_m[7]) + Math.Abs(ll_m[11]);
-            bool lo_col = ld_row_t < 1e-12 && ld_col_t > 1e-12;   // 이동값이 마지막 열에 있는 형식
 
-            // 위치점 (m -> mm)
-            lo_pt = lo_col
-                ? new Point3d(ll_m[3] * gd_UNIT_SCALE, ll_m[7] * gd_UNIT_SCALE, ll_m[11] * gd_UNIT_SCALE)
-                : new Point3d(ll_m[12] * gd_UNIT_SCALE, ll_m[13] * gd_UNIT_SCALE, ll_m[14] * gd_UNIT_SCALE);
+            // 위치점 : 마지막 행에 값이 없고 마지막 열에 있으면 마지막 열 사용
+            lo_pt = (ld_row_t < 1e-12 && ld_col_t > 1e-12)
+                ? new Point3d(ll_m[3], ll_m[7], ll_m[11])
+                : new Point3d(ll_m[12], ll_m[13], ll_m[14]);
 
-            // NX 방향행렬 : 각 행 = 부품의 X, Y, Z 축 방향
-            lo_mx = new Matrix3x3();
-            if (lo_col)
+            // 방향행렬 : 각 행 = 부품의 X, Y, Z 축 방향
+            lo_mx = new Matrix3x3
             {
-                lo_mx.Xx = ll_m[0]; lo_mx.Xy = ll_m[4]; lo_mx.Xz = ll_m[8];
-                lo_mx.Yx = ll_m[1]; lo_mx.Yy = ll_m[5]; lo_mx.Yz = ll_m[9];
-                lo_mx.Zx = ll_m[2]; lo_mx.Zy = ll_m[6]; lo_mx.Zz = ll_m[10];
-            }
+                Xx = ll_m[0], Xy = ll_m[1], Xz = ll_m[2],
+                Yx = ll_m[4], Yy = ll_m[5], Yz = ll_m[6],
+                Zx = ll_m[8], Zy = ll_m[9], Zz = ll_m[10]
+            };
+        }
             else
             {
                 lo_mx.Xx = ll_m[0]; lo_mx.Xy = ll_m[1]; lo_mx.Xz = ll_m[2];
@@ -218,7 +216,7 @@ namespace NxUtil_MbomFlow.Core
             => lo_part.SetUserAttribute(ls_title, -1, ls_value, Update.Option.Now);
 
         /// <summary>
-        /// 삽입된 컴포넌트의 실제 위치/방향을 4x4 형태로 출력 (SE 형식, 위치는 mm)
+        /// 삽입된 컴포넌트의 실제 위치/방향을 4x4 형태로 출력 (입력과 같은 형식, 위치는 mm)
         /// </summary>
         static void print_position(string ls_label, Component lo_comp)
         {
