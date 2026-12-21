@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using NxPartWatch;
 
 namespace NxClose
 {
@@ -10,7 +11,7 @@ namespace NxClose
     /// 실행 중인 NX(ugraf.exe)를 종료하는 프로그램
     ///   NxClose.exe 0 : 열린 문서를 확인(목록 출력)한 뒤 저장하지 않고 강제 종료
     ///   NxClose.exe 1 : 열린 문서가 있으면 건너뜀(skip), 없으면 종료
-    /// 열린 문서는 NX 안의 NxPartWatch.dll 이 기록한 %TEMP%\NxPartWatch\&lt;PID&gt;.txt 로 확인
+    /// 열린 문서는 NxPartWatch.dll 의 DocCount.get_doc_count() 로 확인 (NX 에도 같은 dll 이 로드되어 있어야 함)
     /// 종료 코드 : 0 = 종료함, 1 = 열린 문서가 있어 건너뜀, 2 = 실행 중인 NX 없음, 9 = 인자 오류
     /// </summary>
     internal static class Program
@@ -22,9 +23,6 @@ namespace NxClose
 
         const string gs_NX_PROC = "ugraf";  // NX 실행 파일 이름 (ugraf.exe)
         const int gi_WAIT_MS = 10000;       // 정상 종료 대기 시간(ms)
-
-        // NxPartWatch.dll 기록 폴더
-        static readonly string gs_watch_dir = Path.Combine(Path.GetTempPath(), "NxPartWatch");
 
         static int Main(string[] args)
         {
@@ -59,15 +57,15 @@ namespace NxClose
 
             foreach (Process lo_proc in ll_procs)
             {
-                List<string> ll_docs = get_open_docs(lo_proc.Id);   // null 이면 확인 불가
-                print_docs(lo_proc, ll_docs);
+                int li_count = DocCount.get_doc_count(lo_proc.Id);   // 열린 문서 수 (-1 : 확인 불가)
+                print_docs(lo_proc, li_count);
 
                 if (li_mode == 0)
                 {
                     // 모드 0 : 저장 여부를 묻지 않도록 프로세스를 바로 종료
                     set_kill(lo_proc);
                 }
-                else if (ll_docs == null || ll_docs.Count > 0)
+                else if (li_count != 0)
                 {
                     // 모드 1 : 열린 문서가 있거나 확인이 안 되면 안전하게 건너뜀
                     Console.WriteLine($"  -> 건너뜀 (PID {lo_proc.Id})");
@@ -85,33 +83,14 @@ namespace NxClose
         }
 
         /// <summary>
-        /// NxPartWatch 기록 파일에서 열린 문서 목록 읽기 (파일이 없으면 null)
-        /// </summary>
-        static List<string> get_open_docs(int li_pid)
-        {
-            string ls_file = Path.Combine(gs_watch_dir, li_pid + ".txt");
-            if (!File.Exists(ls_file)) return null;   // NxPartWatch 가 로드되지 않음
-
-            try
-            {
-                return File.ReadAllLines(ls_file).Where(ls => ls.Trim() != "").ToList();   // 빈 줄 제외
-            }
-            catch (IOException)
-            {
-                return null;   // NX 가 쓰는 중이면 확인 불가로 처리
-            }
-        }
-
-        /// <summary>
         /// 열린 문서 상태를 화면에 출력
         /// </summary>
-        static void print_docs(Process lo_proc, List<string> ll_docs)
+        static void print_docs(Process lo_proc, int li_count)
         {
-            Console.WriteLine($"[NX PID {lo_proc.Id}]");
+            Console.WriteLine($"[NX PID {lo_proc.Id}] 열린 문서 수: {(li_count < 0 ? "확인 불가 (NxPartWatch.dll 이 NX 에 로드되지 않음)" : li_count.ToString())}");
+            if (li_count <= 0) return;
 
-            if (ll_docs == null) Console.WriteLine("  열린 문서: 확인 불가 (NxPartWatch.dll 이 NX 에 로드되지 않음)");
-            else if (ll_docs.Count == 0) Console.WriteLine("  열린 문서: 없음");
-            else foreach (string ls_doc in ll_docs) Console.WriteLine($"  열린 문서: {ls_doc}");
+            foreach (string ls_doc in DocCount.get_doc_list(lo_proc.Id) ?? new List<string>()) Console.WriteLine($"  {ls_doc}");
         }
 
         /// <summary>
@@ -161,11 +140,11 @@ namespace NxClose
         /// </summary>
         static void del_old_files()
         {
-            if (!Directory.Exists(gs_watch_dir)) return;
+            if (!Directory.Exists(DocCount.gs_watch_dir)) return;
 
             HashSet<string> ll_alive = new HashSet<string>(Process.GetProcessesByName(gs_NX_PROC).Select(lo => lo.Id.ToString()));
 
-            foreach (string ls_file in Directory.GetFiles(gs_watch_dir, "*.txt"))
+            foreach (string ls_file in Directory.GetFiles(DocCount.gs_watch_dir, "*.txt"))
             {
                 if (ll_alive.Contains(Path.GetFileNameWithoutExtension(ls_file))) continue;   // 실행 중인 NX 파일은 유지
                 try { File.Delete(ls_file); } catch (Exception) { }
