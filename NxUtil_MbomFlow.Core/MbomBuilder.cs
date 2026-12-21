@@ -14,7 +14,7 @@ namespace NxUtil_MbomFlow.Core
     ///   호출한 프로세스의 NX 세션에서 동작 (exe 에서 부르면 화면 없는 별도 세션, NX 안에서 부르면 현재 세션)
     ///   읽는 파일 : &lt;PATH&gt;\&lt;ITEM_ID&gt;.txt
     ///   저장 파일 : &lt;PATH&gt;\&lt;ITEM_ID&gt;.prt
-    /// txt 한 줄 형식 : 경로 [TAB] (사용 안 함) [TAB] 행렬 16개(공백 구분)
+    /// txt 한 줄 형식 : prt 경로 [TAB] (사용 안 함) [TAB] 행렬 16개(공백 구분)
     /// </summary>
     public static class MbomBuilder
     {
@@ -119,7 +119,8 @@ namespace NxUtil_MbomFlow.Core
             string[] ll_parts = ls_line.Trim().Split('\t');   // 탭 기준 분리
             if (ll_parts.Length < 3) throw new FormatException($"값이 3개여야 함: {ls_line}");
 
-            ls_path = get_nx_path(ll_parts[0].Trim());
+            ls_path = ll_parts[0].Trim();
+            if (Path.GetExtension(ls_path).ToLower() != ".prt") throw new FormatException($"prt 파일만 사용 가능: {ls_line}");
 
             string[] ll_nums = ll_parts[2].Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
             if (ll_nums.Length != 16) throw new FormatException($"행렬 요소가 정확히 16개여야 함: {ls_line}");
@@ -133,27 +134,12 @@ namespace NxUtil_MbomFlow.Core
         }
 
         /// <summary>
-        /// Solid Edge 확장자(.par/.psm/.asm)를 NX 확장자(.prt)로 변경
-        /// </summary>
-        static string get_nx_path(string ls_path)
-        {
-            string ls_ext = Path.GetExtension(ls_path).ToLower();
-            if (ls_ext == ".par" || ls_ext == ".psm" || ls_ext == ".asm")
-                return Path.ChangeExtension(ls_path, ".prt");
-
-            return ls_path;
-        }
-
-        /// <summary>
         /// 부품을 행렬 위치로 삽입. 파일이 없으면 빈 파트(placeholder)를 만들어 삽입
         /// </summary>
         static Component add_component(Part lo_asm, string ls_path, double[] ll_m)
         {
             if (!File.Exists(ls_path))
             {
-                if (Path.GetExtension(ls_path).ToLower() != ".prt")
-                    throw new FileNotFoundException($"지원되지 않는 확장자: {ls_path}");
-
                 // 같은 경로에 빈 파트 생성 (저장은 어셈블리 저장 시 함께)
                 Directory.CreateDirectory(Path.GetDirectoryName(ls_path));
                 make_new_part(ls_path);
