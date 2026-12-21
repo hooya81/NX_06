@@ -10,14 +10,14 @@ namespace NxUtil_MbomFlow.Close
     /// <summary>
     /// 실행 중인 NX(ugraf.exe)를 종료하는 프로그램
     ///   NxUtil_MbomFlow.Close.exe 0 : 열린 문서를 확인(목록 출력)한 뒤 저장하지 않고 강제 종료
-    ///   NxUtil_MbomFlow.Close.exe 1 : 열린 문서가 있으면 저장하지 않고 강제 종료, 없으면 정상 종료, 확인 불가면 건너뜀
+    ///   NxUtil_MbomFlow.Close.exe 1 : 열린 문서가 있으면 건너뜀(skip), 없으면 종료
     /// 열린 문서는 NxUtil_MbomFlow.Core.dll 의 DocCount.get_doc_count() 로 확인 (NX 에도 같은 dll 이 로드되어 있어야 함)
-    /// 종료 코드 : 0 = 종료함, 1 = 확인 불가로 건너뜀, 2 = 실행 중인 NX 없음, 9 = 인자 오류
+    /// 종료 코드 : 0 = 종료함, 1 = 열린 문서가 있어 건너뜀, 2 = 실행 중인 NX 없음, 9 = 인자 오류
     /// </summary>
     internal static class Program
     {
         const int gi_EXIT_CLOSED = 0;   // NX 종료함
-        const int gi_EXIT_SKIP = 1;     // 열린 문서 확인 불가로 건너뜀
+        const int gi_EXIT_SKIP = 1;     // 열린 문서가 있어 건너뜀
         const int gi_EXIT_NO_NX = 2;    // 실행 중인 NX 없음
         const int gi_EXIT_BAD_ARG = 9;  // 인자 오류
 
@@ -33,7 +33,7 @@ namespace NxUtil_MbomFlow.Close
             {
                 Console.WriteLine("사용법: NxUtil_MbomFlow.Close.exe 0|1");
                 Console.WriteLine("  0 : 열린 문서를 저장하지 않고 NX 종료");
-                Console.WriteLine("  1 : 열린 문서가 있으면 저장하지 않고 종료, 없으면 정상 종료 (확인 불가 시 건너뜀)");
+                Console.WriteLine("  1 : 열린 문서가 있으면 건너뜀, 없으면 NX 종료");
                 return gi_EXIT_BAD_ARG;
             }
 
@@ -65,16 +65,11 @@ namespace NxUtil_MbomFlow.Close
                     // 모드 0 : 저장 여부를 묻지 않도록 프로세스를 바로 종료
                     set_kill(lo_proc);
                 }
-                else if (li_count < 0)
+                else if (li_count != 0)
                 {
-                    // 모드 1 : 열린 문서를 확인할 수 없으면 안전하게 건너뜀
+                    // 모드 1 : 열린 문서가 있거나 확인이 안 되면 안전하게 건너뜀
                     Console.WriteLine($"  -> 건너뜀 (PID {lo_proc.Id})");
                     li_result = gi_EXIT_SKIP;
-                }
-                else if (li_count > 0)
-                {
-                    // 모드 1 : 열린 문서가 있으면 저장하지 않고 강제 종료
-                    set_kill(lo_proc);
                 }
                 else
                 {
