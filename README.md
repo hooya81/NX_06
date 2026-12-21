@@ -7,8 +7,8 @@
 | 프로젝트 | 종류 | 내용 |
 |---|---|---|
 | `NxUtil_MbomFlow.Core` | dll | 공용 함수 — MBOM 생성(MbomBuilder), 열린 문서 기록(DocWatch) / 조회(DocCount) |
-| `NxUtil_MbomFlow.Build` | exe + `mbomflow_build.bat` | 인자를 받아 `MbomBuilder.make_mbom()` 호출 |
-| `NxUtil_MbomFlow.Close` | exe + `mbomflow_close.bat` | `DocCount.get_doc_count()` 로 확인 후 NX 종료 |
+| `NxUtil_MbomFlow.Build` | exe + `NxUtil_MbomFlow_Build.bat` | 인자를 받아 `MbomBuilder.make_mbom()` 호출 |
+| `NxUtil_MbomFlow.Close` | exe + `NxUtil_MbomFlow_Close.bat` | `DocCount.get_doc_count()` 로 확인 후 NX 종료 |
 
 빌드하면 각 exe 옆에 `NxUtil_MbomFlow.Core.dll` 과 bat 이 복사됩니다.
 
@@ -19,9 +19,9 @@
 - `DocWatch.Startup()` : NX 시작 시 자동 호출 — 열린 문서를 `%TEMP%\NxUtil_MbomFlow\<PID>.txt` 에 기록
 
 ## 사용법
-- `mbomflow_build.bat <ITEM_ID> <REV> <PATH> <NAME>`
-- `mbomflow_close.bat 0` : 열린 문서를 저장하지 않고 NX 종료
-- `mbomflow_close.bat 1` : 열린 문서가 있으면 건너뜀, 없으면 종료
+- `NxUtil_MbomFlow_Build.bat <ITEM_ID> <REV> <PATH> <NAME>`
+- `NxUtil_MbomFlow_Close.bat 0` : 열린 문서를 저장하지 않고 NX 종료
+- `NxUtil_MbomFlow_Close.bat 1` : 열린 문서가 있으면 건너뜀, 없으면 종료
 
 ## NX 에 Core dll 설치 (close 의 열린 문서 확인용)
 1. 폴더 생성 : 예) `C:\NX_CUSTOM\startup`
@@ -33,5 +33,5 @@
 | 이전 | 현재 |
 |---|---|
 | NxPartWatch (PartWatch, AsmBuilder.make_asm) | NxUtil_MbomFlow.Core (DocWatch, MbomBuilder.make_mbom) |
-| NxAsmBuild / make_asm.bat | NxUtil_MbomFlow.Build / mbomflow_build.bat |
-| NxClose / close.bat | NxUtil_MbomFlow.Close / mbomflow_close.bat |
+| NxAsmBuild / make_asm.bat | NxUtil_MbomFlow.Build / NxUtil_MbomFlow_Build.bat |
+| NxClose / close.bat | NxUtil_MbomFlow.Close / NxUtil_MbomFlow_Close.bat |
