@@ -7,7 +7,7 @@ using NXOpen;
 namespace NxPartWatch
 {
     /// <summary>
-    /// [NX 안에서 실행] NX 시작 시 자동으로 로드되어, 열린 파트 목록을 파일로 기록
+    /// [NX 안에서 실행 - 열린 문서 기록] NX 시작 시 자동으로 로드되어, 열린 파트 목록을 파일로 기록
     /// 기록 위치 : %TEMP%\NxPartWatch\&lt;NX PID&gt;.txt  (한 줄에 파트 경로 하나, 없으면 빈 파일)
     /// 파트를 열기/새로 만들기/닫기 할 때마다 파일을 다시 씀 → 외부에서는 DocCount.get_doc_count() 로 조회
     /// 설치 : 이 dll 을 NX 의 startup 폴더에 복사 (예: %UGII_USER_DIR%\startup)

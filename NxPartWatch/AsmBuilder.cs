@@ -6,11 +6,12 @@ using System.Text;
 using NXOpen;
 using NXOpen.Assemblies;
 
-namespace NxAsmBuild
+namespace NxPartWatch
 {
     /// <summary>
-    /// txt 의 [경로 / 행렬] 정보를 읽어 NX 어셈블리를 만드는 프로그램 (sepython2.py 의 NX 버전)
-    /// 실행 : NxAsmBuild.exe &lt;ITEM_ID&gt; &lt;REV&gt; &lt;PATH&gt; &lt;NAME&gt;
+    /// txt 의 [경로 / 행렬] 정보를 읽어 NX 어셈블리를 만드는 함수 (sepython2.py 의 NX 버전)
+    /// 호출 : AsmBuilder.make_asm(ITEM_ID, REV, PATH, NAME)  ← NxAsmBuild.exe 등에서 호출
+    ///   호출한 프로세스의 NX 세션에서 동작 (exe 에서 부르면 화면 없는 별도 세션, NX 안에서 부르면 현재 세션)
     ///   읽는 파일 : &lt;PATH&gt;\&lt;ITEM_ID&gt;.txt
     ///   저장 파일 : &lt;PATH&gt;\&lt;ITEM_ID&gt;.prt
     /// txt 한 줄 형식 : 경로 [TAB] (사용 안 함) [TAB] 행렬 16개(공백 구분)
@@ -27,21 +28,10 @@ namespace NxAsmBuild
         static Session go_session;
 
         /// <summary>
-        /// 본 작업 (Launcher 에서 호출). 반환값 : 0 = 성공, 1 = 실패, 9 = 인자 오류
+        /// 어셈블리 생성. 반환값 : 0 = 성공, 1 = 실패
         /// </summary>
-        public static int run(string[] args)
+        public static int make_asm(string ls_id, string ls_rev, string ls_dir, string ls_name)
         {
-            // 인자 4개 확인
-            if (args.Length < 4)
-            {
-                Console.WriteLine("사용법: NxAsmBuild.exe <ITEM_ID> <REV> <PATH> <NAME>");
-                return 9;
-            }
-
-            string ls_id = args[0];
-            string ls_rev = args[1];
-            string ls_dir = args[2];
-            string ls_name = args[3];
             string ls_open_file = Path.Combine(ls_dir, ls_id + ".txt");
             string ls_save_file = Path.Combine(ls_dir, ls_id + ".prt");
 

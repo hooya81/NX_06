@@ -5,7 +5,7 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "NxClose", "NxClose\NxClose.csproj", "{6F1C2B7A-3D4E-4A5B-9C8D-1E2F3A4B5C6D}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "NxPartWatch", "NxPartWatch\NxPartWatch.csproj", "{3C5E7A91-2B4D-4F6A-8E1C-7D9B0A2C4E6F}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "NxPartWatch", "..\NxPartWatch\NxPartWatch.csproj", "{3C5E7A91-2B4D-4F6A-8E1C-7D9B0A2C4E6F}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

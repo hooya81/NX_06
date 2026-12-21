@@ -5,6 +5,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "NxAsmBuild", "NxAsmBuild\NxAsmBuild.csproj", "{8B2D4E6F-1A3C-4D5E-8F70-9A1B2C3D4E5F}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "NxPartWatch", "..\NxPartWatch\NxPartWatch.csproj", "{3C5E7A91-2B4D-4F6A-8E1C-7D9B0A2C4E6F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{8B2D4E6F-1A3C-4D5E-8F70-9A1B2C3D4E5F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8B2D4E6F-1A3C-4D5E-8F70-9A1B2C3D4E5F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8B2D4E6F-1A3C-4D5E-8F70-9A1B2C3D4E5F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3C5E7A91-2B4D-4F6A-8E1C-7D9B0A2C4E6F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3C5E7A91-2B4D-4F6A-8E1C-7D9B0A2C4E6F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3C5E7A91-2B4D-4F6A-8E1C-7D9B0A2C4E6F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3C5E7A91-2B4D-4F6A-8E1C-7D9B0A2C4E6F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
