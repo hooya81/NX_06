@@ -17,22 +17,22 @@ namespace NxUtil_MbomFlow.Core
         const int gi_TIMEOUT_MS = 2000;   // NX 연결 대기 시간(ms)
 
         // NX 프로세스(PID)별 파이프 이름
-        public static string get_pipe_name(int li_pid) => "NxUtil_MbomFlow_" + li_pid;
+        public static string get_pipe_name(int ai_pid) => "NxUtil_MbomFlow_" + ai_pid;
 
         /// <summary>
         /// 요청 한 줄을 보내고 응답 줄 목록을 받음 (연결 실패 시 null)
         /// </summary>
-        public static List<string> send_request(int li_pid, string ls_request)
+        public static List<string> send_request(int ai_pid, string as_request)
         {
             try
             {
-                using (NamedPipeClientStream lo_client = new NamedPipeClientStream(".", get_pipe_name(li_pid), PipeDirection.InOut))
+                using (NamedPipeClientStream lo_client = new NamedPipeClientStream(".", get_pipe_name(ai_pid), PipeDirection.InOut))
                 {
                     lo_client.Connect(gi_TIMEOUT_MS);   // NX 의 DocWatch 에 연결
 
                     // 요청 보내기
                     StreamWriter lo_writer = new StreamWriter(lo_client, new UTF8Encoding(false));
-                    lo_writer.WriteLine(ls_request);
+                    lo_writer.WriteLine(as_request);
                     lo_writer.Flush();
 
                     // 응답 받기 (NX 가 연결을 끊을 때까지)
@@ -52,33 +52,33 @@ namespace NxUtil_MbomFlow.Core
 
         /// <summary>
         /// 실행 중인 NX 에서 MBOM 생성 실행. 반환값 : 0 = 성공, 1 = 실패, -1 = NX 응답 없음
-        /// ll_log : NX 쪽 실행 로그
+        /// al_log : NX 쪽 실행 로그
         /// </summary>
-        public static int run_mbom(int li_pid, string ls_id, string ls_rev, string ls_dir, string ls_name, out List<string> ll_log)
+        public static int run_mbom(int ai_pid, string as_id, string as_rev, string as_dir, string as_name, out List<string> al_log)
         {
-            ll_log = new List<string>();
+            al_log = new List<string>();
 
-            List<string> ll_res = send_request(li_pid, string.Join("\t", "MBOM", ls_id, ls_rev, ls_dir, ls_name));
+            List<string> ll_res = send_request(ai_pid, string.Join("\t", "MBOM", as_id, as_rev, as_dir, as_name));
             if (ll_res == null || ll_res.Count == 0) return -1;   // 연결 실패
 
             // 첫 줄 = 결과 코드, 나머지 = 로그
-            ll_log.AddRange(ll_res.GetRange(1, ll_res.Count - 1));
+            al_log.AddRange(ll_res.GetRange(1, ll_res.Count - 1));
             return int.TryParse(ll_res[0], out int li_rc) ? li_rc : 1;
         }
 
         /// <summary>
         /// 실행 중인 NX 에서 업체코드별 3D PDF 생성 실행. 반환값 : 0 = 성공, 1 = 실패, -1 = NX 응답 없음
-        /// ll_log : NX 쪽 실행 로그
+        /// al_log : NX 쪽 실행 로그
         /// </summary>
-        public static int run_pdf3d(int li_pid, string ls_id, string ls_rev, string ls_dir, string ls_main, string ls_wbs, string ls_status, string ls_template, out List<string> ll_log)
+        public static int run_pdf3d(int ai_pid, string as_id, string as_rev, string as_dir, string as_main, string as_wbs, string as_status, string as_template, out List<string> al_log)
         {
-            ll_log = new List<string>();
+            al_log = new List<string>();
 
-            List<string> ll_res = send_request(li_pid, string.Join("\t", "PDF3D", ls_id, ls_rev, ls_dir, ls_main, ls_wbs, ls_status, ls_template));
+            List<string> ll_res = send_request(ai_pid, string.Join("\t", "PDF3D", as_id, as_rev, as_dir, as_main, as_wbs, as_status, as_template));
             if (ll_res == null || ll_res.Count == 0) return -1;   // 연결 실패
 
             // 첫 줄 = 결과 코드, 나머지 = 로그
-            ll_log.AddRange(ll_res.GetRange(1, ll_res.Count - 1));
+            al_log.AddRange(ll_res.GetRange(1, ll_res.Count - 1));
             return int.TryParse(ll_res[0], out int li_rc) ? li_rc : 1;
         }
     }

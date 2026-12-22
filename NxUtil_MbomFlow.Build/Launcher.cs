@@ -18,17 +18,17 @@ namespace NxUtil_MbomFlow.Build
     {
         static string gs_managed_dir;   // %UGII_BASE_DIR%\NXBIN\managed
 
-        static int Main(string[] args)
+        static int Main(string[] al_args)
         {
             // 인자 4개 확인
-            if (args.Length < 4)
+            if (al_args.Length < 4)
             {
                 Console.WriteLine("사용법: NxUtil_MbomFlow.Build.exe <ITEM_ID> <REV> <PATH> <NAME>");
                 return 9;
             }
 
             // 1) 실행 중인 NX 가 있으면 그 NX 에서 실행
-            int li_rc = run_in_running_nx(args);
+            int li_rc = run_in_running_nx(al_args);
             if (li_rc >= 0) return li_rc;
 
             // 2) 없으면 이 exe 안의 별도 NX 세션에서 실행
@@ -50,17 +50,17 @@ namespace NxUtil_MbomFlow.Build
             // NXOpen*.dll 은 NXBIN\managed 에서 찾도록 등록
             AppDomain.CurrentDomain.AssemblyResolve += on_assembly_resolve;
 
-            return run_build(args);
+            return run_build(al_args);
         }
 
         /// <summary>
         /// 실행 중인 NX 들에 차례로 MBOM 생성을 요청. 반환값 : 결과 코드, 응답한 NX 가 없으면 -1
         /// </summary>
-        static int run_in_running_nx(string[] args)
+        static int run_in_running_nx(string[] al_args)
         {
             foreach (Process lo_proc in Process.GetProcessesByName("ugraf"))
             {
-                int li_rc = NxPipe.run_mbom(lo_proc.Id, args[0], args[1], args[2], args[3], out List<string> ll_log);
+                int li_rc = NxPipe.run_mbom(lo_proc.Id, al_args[0], al_args[1], al_args[2], al_args[3], out List<string> ll_log);
                 if (li_rc < 0) continue;   // DocWatch 가 없는 NX 는 건너뜀
 
                 Console.WriteLine($"실행 중인 NX (PID {lo_proc.Id}) 에서 MBOM 생성");
@@ -72,12 +72,12 @@ namespace NxUtil_MbomFlow.Build
 
         // NXOpen 을 쓰는 코드는 별도 메서드로 분리 (위 등록 전에 NXOpen dll 이 로드되는 것 방지)
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static int run_build(string[] args) => MbomBuilder.make_mbom(args[0], args[1], args[2], args[3]);
+        static int run_build(string[] al_args) => MbomBuilder.make_mbom(al_args[0], al_args[1], al_args[2], al_args[3]);
 
         // 못 찾은 dll 을 NXBIN\managed 에서 찾아 로드
-        static Assembly on_assembly_resolve(object lo_sender, ResolveEventArgs lo_e)
+        static Assembly on_assembly_resolve(object ao_sender, ResolveEventArgs ao_e)
         {
-            string ls_file = Path.Combine(gs_managed_dir, new AssemblyName(lo_e.Name).Name + ".dll");
+            string ls_file = Path.Combine(gs_managed_dir, new AssemblyName(ao_e.Name).Name + ".dll");
             return File.Exists(ls_file) ? Assembly.LoadFrom(ls_file) : null;
         }
     }

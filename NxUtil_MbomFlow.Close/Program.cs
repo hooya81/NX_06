@@ -24,9 +24,9 @@ namespace NxUtil_MbomFlow.Close
         const string gs_NX_PROC = "ugraf";  // NX 실행 파일 이름 (ugraf.exe)
         const int gi_WAIT_MS = 10000;       // 정상 종료 대기 시간(ms)
 
-        static int Main(string[] args)
+        static int Main(string[] al_args)
         {
-            string ls_mode = args.Length > 0 ? args[0].Trim() : "";   // 첫 번째 인자
+            string ls_mode = al_args.Length > 0 ? al_args[0].Trim() : "";   // 첫 번째 인자
 
             // 0, 1 외의 값은 오류
             if (ls_mode != "0" && ls_mode != "1")
@@ -43,7 +43,7 @@ namespace NxUtil_MbomFlow.Close
         /// <summary>
         /// 모드에 따라 실행 중인 모든 NX를 종료
         /// </summary>
-        static int set_nx_close(int li_mode)
+        static int set_nx_close(int ai_mode)
         {
             Process[] ll_procs = Process.GetProcessesByName(gs_NX_PROC);
 
@@ -60,7 +60,7 @@ namespace NxUtil_MbomFlow.Close
                 int li_count = DocCount.get_doc_count(lo_proc.Id);   // 열린 문서 수 (-1 : 확인 불가)
                 print_docs(lo_proc, li_count);
 
-                if (li_mode == 0)
+                if (ai_mode == 0)
                 {
                     // 모드 0 : 저장 여부를 묻지 않도록 프로세스를 바로 종료
                     set_kill(lo_proc);
@@ -84,24 +84,24 @@ namespace NxUtil_MbomFlow.Close
         /// <summary>
         /// 열린 문서 상태를 화면에 출력
         /// </summary>
-        static void print_docs(Process lo_proc, int li_count)
+        static void print_docs(Process ao_proc, int ai_count)
         {
-            Console.WriteLine($"[NX PID {lo_proc.Id}] 열린 문서 수: {(li_count < 0 ? "확인 불가 (NX 응답 없음 - startup 에 NxUtil_MbomFlow.Core.dll 확인)" : li_count.ToString())}");
-            if (li_count <= 0) return;
+            Console.WriteLine($"[NX PID {ao_proc.Id}] 열린 문서 수: {(ai_count < 0 ? "확인 불가 (NX 응답 없음 - startup 에 NxUtil_MbomFlow.Core.dll 확인)" : ai_count.ToString())}");
+            if (ai_count <= 0) return;
 
-            foreach (string ls_doc in DocCount.get_doc_list(lo_proc.Id) ?? new List<string>()) Console.WriteLine($"  {ls_doc}");
+            foreach (string ls_doc in DocCount.get_doc_list(ao_proc.Id) ?? new List<string>()) Console.WriteLine($"  {ls_doc}");
         }
 
         /// <summary>
         /// 저장하지 않고 강제 종료
         /// </summary>
-        static void set_kill(Process lo_proc)
+        static void set_kill(Process ao_proc)
         {
             try
             {
-                lo_proc.Kill();
-                lo_proc.WaitForExit(5000);
-                Console.WriteLine($"  -> 저장하지 않고 종료했습니다. (PID {lo_proc.Id})");
+                ao_proc.Kill();
+                ao_proc.WaitForExit(5000);
+                Console.WriteLine($"  -> 저장하지 않고 종료했습니다. (PID {ao_proc.Id})");
             }
             catch (Exception lo_ex)
             {
@@ -113,20 +113,20 @@ namespace NxUtil_MbomFlow.Close
         /// 창 닫기로 정상 종료 시도 후, 대기 시간 안에 안 닫히면 강제 종료
         /// (열린 문서가 없을 때만 호출되므로 강제 종료해도 잃을 데이터가 없음)
         /// </summary>
-        static void set_close(Process lo_proc)
+        static void set_close(Process ao_proc)
         {
             try
             {
-                lo_proc.CloseMainWindow();   // X 버튼 누른 것과 같음
+                ao_proc.CloseMainWindow();   // X 버튼 누른 것과 같음
 
-                if (lo_proc.WaitForExit(gi_WAIT_MS))
+                if (ao_proc.WaitForExit(gi_WAIT_MS))
                 {
-                    Console.WriteLine($"  -> 정상 종료했습니다. (PID {lo_proc.Id})");
+                    Console.WriteLine($"  -> 정상 종료했습니다. (PID {ao_proc.Id})");
                     return;
                 }
 
                 // 종료 확인 창 등으로 멈춰 있으면 강제 종료
-                set_kill(lo_proc);
+                set_kill(ao_proc);
             }
             catch (Exception lo_ex)
             {

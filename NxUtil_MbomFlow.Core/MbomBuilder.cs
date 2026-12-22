@@ -30,19 +30,19 @@ namespace NxUtil_MbomFlow.Core
         /// <summary>
         /// 어셈블리 생성 (별도 세션용 : 콘솔 출력, 끝나면 모두 닫음). 반환값 : 0 = 성공, 1 = 실패
         /// </summary>
-        public static int make_mbom(string ls_id, string ls_rev, string ls_dir, string ls_name)
-            => make_mbom(ls_id, ls_rev, ls_dir, ls_name, Console.Out, true);
+        public static int make_mbom(string as_id, string as_rev, string as_dir, string as_name)
+            => make_mbom(as_id, as_rev, as_dir, as_name, Console.Out, true);
 
         /// <summary>
         /// 어셈블리 생성. 반환값 : 0 = 성공, 1 = 실패
-        ///   lo_out   : 로그 출력 대상
-        ///   lo_close : true = 끝나면 남은 파트도 모두 닫기 (별도 세션), false = 만든 어셈블리만 저장 후 닫고 다른 파트는 그대로 (실행 중인 NX)
+        ///   ao_out   : 로그 출력 대상
+        ///   ao_close : true = 끝나면 남은 파트도 모두 닫기 (별도 세션), false = 만든 어셈블리만 저장 후 닫고 다른 파트는 그대로 (실행 중인 NX)
         /// </summary>
-        public static int make_mbom(string ls_id, string ls_rev, string ls_dir, string ls_name, TextWriter lo_out, bool lo_close)
+        public static int make_mbom(string as_id, string as_rev, string as_dir, string as_name, TextWriter ao_out, bool ao_close)
         {
-            go_out = lo_out;
-            string ls_open_file = Path.Combine(ls_dir, ls_id + ".txt");
-            string ls_save_file = Path.Combine(ls_dir, ls_id + ".prt");
+            go_out = ao_out;
+            string ls_open_file = Path.Combine(as_dir, as_id + ".txt");
+            string ls_save_file = Path.Combine(as_dir, as_id + ".prt");
 
             go_session = Session.GetSession();
 
@@ -68,9 +68,9 @@ namespace NxUtil_MbomFlow.Core
             {
                 // 3) 새 어셈블리 파트 생성 + 속성 입력
                 lo_asy = make_new_prt(ls_save_file);
-                set_attr(lo_asy, gs_ATTR_ID, ls_id);
-                set_attr(lo_asy, gs_ATTR_REV, ls_rev);
-                set_attr(lo_asy, gs_ATTR_NAME, ls_name);
+                set_attr(lo_asy, gs_ATTR_ID, as_id);
+                set_attr(lo_asy, gs_ATTR_REV, as_rev);
+                set_attr(lo_asy, gs_ATTR_NAME, as_name);
 
                 // 4) 줄마다 부품 삽입
                 foreach (string ls_line in ll_lines)
@@ -92,7 +92,7 @@ namespace NxUtil_MbomFlow.Core
             {
                 // 5) 마무리 : 어셈블리 저장 후 닫기 (새로 만든 placeholder 부품도 함께 저장)
                 save_close_asy(lo_asy, ls_save_file);
-                if (lo_close) set_close_all();   // 별도 세션이면 남은 파트도 모두 닫기
+                if (ao_close) set_close_all();   // 별도 세션이면 남은 파트도 모두 닫기
             }
 
             return li_result;
@@ -113,38 +113,38 @@ namespace NxUtil_MbomFlow.Core
         }
 
         // 어셈블리 저장 후 닫기 (하위 부품 포함 저장, 어셈블리만 닫음)
-        static void save_close_asy(Part lo_asy, string ls_save_file)
+        static void save_close_asy(Part ao_asy, string as_save_file)
         {
-            if (lo_asy == null) return;   // 어셈블리를 만들기 전에 실패한 경우
+            if (ao_asy == null) return;   // 어셈블리를 만들기 전에 실패한 경우
 
             try
             {
-                PartSaveStatus lo_save = lo_asy.Save(BasePart.SaveComponents.True, BasePart.CloseAfterSave.True);
+                PartSaveStatus lo_save = ao_asy.Save(BasePart.SaveComponents.True, BasePart.CloseAfterSave.True);
                 lo_save.Dispose();
-                go_out.WriteLine($"저장 후 닫음 {ls_save_file}");
+                go_out.WriteLine($"저장 후 닫음 {as_save_file}");
             }
             catch (Exception lo_ex)
             {
                 go_out.WriteLine("Assembly 저장 실패: " + lo_ex.Message);
-                set_close_prt(lo_asy);   // 저장이 안 되면 닫기만
+                set_close_prt(ao_asy);   // 저장이 안 되면 닫기만
             }
         }
 
         // 파트 하나만 닫기 (저장 안 함)
-        static void set_close_prt(Part lo_prt)
+        static void set_close_prt(Part ao_prt)
         {
-            try { lo_prt?.Close(BasePart.CloseWholeTree.False, BasePart.CloseModified.CloseModified, null); }
+            try { ao_prt?.Close(BasePart.CloseWholeTree.False, BasePart.CloseModified.CloseModified, null); }
             catch (Exception) { }
         }
 
         // 같은 경로의 파트가 이미 열려 있으면 닫기 (이전 결과 파일을 지우기 전에)
-        static void close_loaded_prt(string ls_file)
+        static void close_loaded_prt(string as_file)
         {
             foreach (BasePart lo_prt in go_session.Parts)
             {
-                if (!string.Equals(lo_prt.FullPath, ls_file, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.Equals(lo_prt.FullPath, as_file, StringComparison.OrdinalIgnoreCase)) continue;
                 set_close_prt(lo_prt as Part);
-                go_out.WriteLine($"{ls_file} 열려 있던 파트 닫음");
+                go_out.WriteLine($"{as_file} 열려 있던 파트 닫음");
                 return;
             }
         }
@@ -152,10 +152,10 @@ namespace NxUtil_MbomFlow.Core
         /// <summary>
         /// txt 에서 빈 줄을 뺀 줄 목록 읽기
         /// </summary>
-        static List<string> load_lines(string ls_file)
+        static List<string> load_lines(string as_file)
         {
             List<string> ll_lines = new List<string>();
-            foreach (string ls_line in File.ReadAllLines(ls_file, Encoding.UTF8))
+            foreach (string ls_line in File.ReadAllLines(as_file, Encoding.UTF8))
                 if (ls_line.Trim() != "") ll_lines.Add(ls_line);   // 빈 줄 제외
             return ll_lines;
         }
@@ -163,46 +163,46 @@ namespace NxUtil_MbomFlow.Core
         /// <summary>
         /// 한 줄을 [경로, 행렬 16개] 로 분리
         /// </summary>
-        static void get_path_matrix(string ls_line, out string ls_path, out double[] ll_m)
+        static void get_path_matrix(string as_line, out string as_path, out double[] al_m)
         {
-            string[] ll_prts = ls_line.Trim().Split('\t');   // 탭 기준 분리
-            if (ll_prts.Length < 3) throw new FormatException($"값이 3개여야 함: {ls_line}");
+            string[] ll_prts = as_line.Trim().Split('\t');   // 탭 기준 분리
+            if (ll_prts.Length < 3) throw new FormatException($"값이 3개여야 함: {as_line}");
 
-            ls_path = ll_prts[0].Trim();
-            if (Path.GetExtension(ls_path).ToLower() != ".prt") throw new FormatException($"prt 파일만 사용 가능: {ls_line}");
+            as_path = ll_prts[0].Trim();
+            if (Path.GetExtension(as_path).ToLower() != ".prt") throw new FormatException($"prt 파일만 사용 가능: {as_line}");
 
             string[] ll_nums = ll_prts[2].Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-            if (ll_nums.Length != 16) throw new FormatException($"행렬 요소가 정확히 16개여야 함: {ls_line}");
+            if (ll_nums.Length != 16) throw new FormatException($"행렬 요소가 정확히 16개여야 함: {as_line}");
 
-            ll_m = new double[16];
+            al_m = new double[16];
             for (int li_i = 0; li_i < 16; li_i++)
             {
-                if (!double.TryParse(ll_nums[li_i], NumberStyles.Float, CultureInfo.InvariantCulture, out ll_m[li_i]))
-                    throw new FormatException($"행렬 숫자 파싱 실패: {ls_line}");
+                if (!double.TryParse(ll_nums[li_i], NumberStyles.Float, CultureInfo.InvariantCulture, out al_m[li_i]))
+                    throw new FormatException($"행렬 숫자 파싱 실패: {as_line}");
             }
         }
 
         /// <summary>
         /// 부품을 행렬 위치로 삽입. 파일이 없으면 빈 파트(placeholder)를 만들어 삽입
         /// </summary>
-        static Component add_component(Part lo_asy, string ls_path, double[] ll_m)
+        static Component add_component(Part ao_asy, string as_path, double[] al_m)
         {
-            if (!File.Exists(ls_path))
+            if (!File.Exists(as_path))
             {
                 // 같은 경로에 빈 파트 생성 (저장은 어셈블리 저장 시 함께)
-                Directory.CreateDirectory(Path.GetDirectoryName(ls_path));
-                make_new_prt(ls_path);
-                go_out.WriteLine($"[missing] {ls_path} 파일없음 -> placeholder로 삽입");
+                Directory.CreateDirectory(Path.GetDirectoryName(as_path));
+                make_new_prt(as_path);
+                go_out.WriteLine($"[missing] {as_path} 파일없음 -> placeholder로 삽입");
             }
             else
             {
-                go_out.WriteLine($"[ok] {ls_path} 삽입");
+                go_out.WriteLine($"[ok] {as_path} 삽입");
             }
 
-            get_nx_matrix(ll_m, out Point3d lo_pt, out Matrix3x3 lo_mx);
+            get_nx_matrix(al_m, out Point3d lo_pt, out Matrix3x3 lo_mx);
 
-            Component lo_comp = lo_asy.ComponentAssembly.AddComponent(
-                ls_path, gs_REF_SET, get_comp_name(ls_path), lo_pt, lo_mx, -1, out PartLoadStatus lo_load);
+            Component lo_comp = ao_asy.ComponentAssembly.AddComponent(
+                as_path, gs_REF_SET, get_comp_name(as_path), lo_pt, lo_mx, -1, out PartLoadStatus lo_load);
             lo_load.Dispose();
 
             return lo_comp;
@@ -213,32 +213,32 @@ namespace NxUtil_MbomFlow.Core
         ///   0~2 : X축 (Xx Xy Xz),  4~6 : Y축 (Yx Yy Yz),  8~10 : Z축 (Zx Zy Zz)
         ///   위치 : 12,13,14번 (마지막 행)  또는  3,7,11번 (마지막 열) — 값이 있는 쪽을 자동 선택
         /// </summary>
-        static void get_nx_matrix(double[] ll_m, out Point3d lo_pt, out Matrix3x3 lo_mx)
+        static void get_nx_matrix(double[] al_m, out Point3d ao_pt, out Matrix3x3 ao_mx)
         {
-            double ld_row_t = Math.Abs(ll_m[12]) + Math.Abs(ll_m[13]) + Math.Abs(ll_m[14]);
-            double ld_col_t = Math.Abs(ll_m[3]) + Math.Abs(ll_m[7]) + Math.Abs(ll_m[11]);
+            double ld_row_t = Math.Abs(al_m[12]) + Math.Abs(al_m[13]) + Math.Abs(al_m[14]);
+            double ld_col_t = Math.Abs(al_m[3]) + Math.Abs(al_m[7]) + Math.Abs(al_m[11]);
 
             // 위치점 : 마지막 행에 값이 없고 마지막 열에 있으면 마지막 열 사용
-            lo_pt = (ld_row_t < 1e-12 && ld_col_t > 1e-12)
-                ? new Point3d(ll_m[3], ll_m[7], ll_m[11])
-                : new Point3d(ll_m[12], ll_m[13], ll_m[14]);
+            ao_pt = (ld_row_t < 1e-12 && ld_col_t > 1e-12)
+                ? new Point3d(al_m[3], al_m[7], al_m[11])
+                : new Point3d(al_m[12], al_m[13], al_m[14]);
 
             // 방향행렬 : 각 행 = 부품의 X, Y, Z 축 방향
-            lo_mx = new Matrix3x3
+            ao_mx = new Matrix3x3
             {
-                Xx = ll_m[0], Xy = ll_m[1], Xz = ll_m[2],
-                Yx = ll_m[4], Yy = ll_m[5], Yz = ll_m[6],
-                Zx = ll_m[8], Zy = ll_m[9], Zz = ll_m[10]
+                Xx = al_m[0], Xy = al_m[1], Xz = al_m[2],
+                Yx = al_m[4], Yy = al_m[5], Yz = al_m[6],
+                Zx = al_m[8], Zy = al_m[9], Zz = al_m[10]
             };
         }
 
         // 컴포넌트 이름 : 파일 이름(확장자 제외)
-        static string get_comp_name(string ls_path) => Path.GetFileNameWithoutExtension(ls_path).ToUpper();
+        static string get_comp_name(string as_path) => Path.GetFileNameWithoutExtension(as_path).ToUpper();
 
         /// <summary>
         /// 빈 mm 파트 생성 (Blank 템플릿 사용, 템플릿 파일 필요 없음)
         /// </summary>
-        static Part make_new_prt(string ls_file)
+        static Part make_new_prt(string as_file)
         {
             FileNew lo_new = go_session.Parts.FileNew();
             lo_new.TemplateFileName = "Blank";
@@ -246,7 +246,7 @@ namespace NxUtil_MbomFlow.Core
             lo_new.ApplicationName = "GatewayTemplate";
             lo_new.Units = Part.Units.Millimeters;
             lo_new.TemplateType = FileNewTemplateType.Item;
-            lo_new.NewFileName = ls_file;
+            lo_new.NewFileName = as_file;
             lo_new.MakeDisplayedPart = false;
 
             Part lo_prt = (Part)lo_new.Commit();
@@ -255,17 +255,17 @@ namespace NxUtil_MbomFlow.Core
         }
 
         // 파트 문자열 속성 입력
-        static void set_attr(Part lo_prt, string ls_title, string ls_value)
-            => lo_prt.SetUserAttribute(ls_title, -1, ls_value, Update.Option.Now);
+        static void set_attr(Part ao_prt, string as_title, string as_value)
+            => ao_prt.SetUserAttribute(as_title, -1, as_value, Update.Option.Now);
 
         /// <summary>
         /// 삽입된 컴포넌트의 실제 위치/방향을 4x4 형태로 출력 (입력과 같은 형식, 위치는 mm)
         /// </summary>
-        static void print_position(string ls_label, Component lo_comp)
+        static void print_position(string as_label, Component ao_comp)
         {
-            lo_comp.GetPosition(out Point3d lo_pt, out Matrix3x3 lo_mx);
+            ao_comp.GetPosition(out Point3d lo_pt, out Matrix3x3 lo_mx);
 
-            go_out.WriteLine(ls_label);
+            go_out.WriteLine(as_label);
             go_out.WriteLine($"  {lo_mx.Xx,12:F6} {lo_mx.Xy,12:F6} {lo_mx.Xz,12:F6} {0,12:F6}");
             go_out.WriteLine($"  {lo_mx.Yx,12:F6} {lo_mx.Yy,12:F6} {lo_mx.Yz,12:F6} {0,12:F6}");
             go_out.WriteLine($"  {lo_mx.Zx,12:F6} {lo_mx.Zy,12:F6} {lo_mx.Zz,12:F6} {0,12:F6}");

@@ -13,19 +13,19 @@ namespace NxUtil_MbomFlow.Core
         /// <summary>
         /// 열린 문서 개수 (확인 불가 시 -1 : DocWatch 미설치 또는 NX 응답 없음)
         /// </summary>
-        public static int get_doc_count(int li_pid)
+        public static int get_doc_count(int ai_pid)
         {
-            List<string> ll_docs = get_doc_list(li_pid);
+            List<string> ll_docs = get_doc_list(ai_pid);
             return ll_docs == null ? -1 : ll_docs.Count;
         }
 
         /// <summary>
         /// 열린 문서 경로 목록 (확인 불가 시 null)
         /// </summary>
-        public static List<string> get_doc_list(int li_pid)
+        public static List<string> get_doc_list(int ai_pid)
         {
-            List<string> ll_res = NxPipe.send_request(li_pid, "COUNT");
-            return ll_res?.Where(ls => ls.Trim() != "").ToList();   // 빈 줄 제외
+            List<string> ll_res = NxPipe.send_request(ai_pid, "COUNT");
+            return ll_res?.Where(as_v => as_v.Trim() != "").ToList();   // 빈 줄 제외
         }
     }
 }

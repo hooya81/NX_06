@@ -58,14 +58,14 @@ namespace NxUtil_MbomFlow.Core
             return 0;
         }
 
-        static void on_prt_opened(BasePart lo_prt) => set_docs(null);
-        static void on_prt_created(BasePart lo_prt) => set_docs(null);
-        static void on_prt_closed(BasePart lo_prt) => set_docs(lo_prt);   // 닫히는 파트는 목록에서 제외
+        static void on_prt_opened(BasePart ao_prt) => set_docs(null);
+        static void on_prt_created(BasePart ao_prt) => set_docs(null);
+        static void on_prt_closed(BasePart ao_prt) => set_docs(ao_prt);   // 닫히는 파트는 목록에서 제외
 
         /// <summary>
-        /// 현재 열린 파트 목록을 메모리에 갱신 (lo_skip : 제외할 파트)
+        /// 현재 열린 파트 목록을 메모리에 갱신 (ao_skip : 제외할 파트)
         /// </summary>
-        static void set_docs(BasePart lo_skip)
+        static void set_docs(BasePart ao_skip)
         {
             try
             {
@@ -73,7 +73,7 @@ namespace NxUtil_MbomFlow.Core
 
                 foreach (BasePart lo_prt in go_session.Parts)
                 {
-                    if (lo_skip != null && lo_prt.Tag == lo_skip.Tag) continue;   // 닫히는 중인 파트 제외
+                    if (ao_skip != null && lo_prt.Tag == ao_skip.Tag) continue;   // 닫히는 중인 파트 제외
                     ll_paths.Add(lo_prt.FullPath);
                 }
 
@@ -122,9 +122,9 @@ namespace NxUtil_MbomFlow.Core
         /// <summary>
         /// 요청별 응답 만들기
         /// </summary>
-        static List<string> get_response(string ls_request)
+        static List<string> get_response(string as_request)
         {
-            string[] ll_args = ls_request.Split('\t');
+            string[] ll_args = as_request.Split('\t');
 
             switch (ll_args[0].Trim().ToUpper())
             {
@@ -139,19 +139,19 @@ namespace NxUtil_MbomFlow.Core
                     return (List<string>)go_ui.Invoke(new Func<List<string>>(() => run_pdf3d(ll_args)));
 
                 default:
-                    return new List<string> { "9", "알 수 없는 요청: " + ls_request };
+                    return new List<string> { "9", "알 수 없는 요청: " + as_request };
             }
         }
 
         /// <summary>
         /// [NX 메인 스레드] 현재 세션에서 MBOM 생성 → 첫 줄 결과 코드 + 로그
         /// </summary>
-        static List<string> run_mbom(string[] ll_args)
+        static List<string> run_mbom(string[] al_args)
         {
-            if (ll_args.Length < 5) return new List<string> { "9", "MBOM 인자 오류 (ITEM_ID, REV, PATH, NAME 필요)" };
+            if (al_args.Length < 5) return new List<string> { "9", "MBOM 인자 오류 (ITEM_ID, REV, PATH, NAME 필요)" };
 
             StringWriter lo_log = new StringWriter();
-            int li_rc = MbomBuilder.make_mbom(ll_args[1], ll_args[2], ll_args[3], ll_args[4], lo_log, false);
+            int li_rc = MbomBuilder.make_mbom(al_args[1], al_args[2], al_args[3], al_args[4], lo_log, false);
 
             List<string> ll_res = new List<string> { li_rc.ToString() };
             ll_res.AddRange(lo_log.ToString().Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries));
@@ -161,12 +161,12 @@ namespace NxUtil_MbomFlow.Core
         /// <summary>
         /// [NX 메인 스레드] 현재 세션에서 업체코드별 3D PDF 생성 → 첫 줄 결과 코드 + 로그
         /// </summary>
-        static List<string> run_pdf3d(string[] ll_args)
+        static List<string> run_pdf3d(string[] al_args)
         {
-            if (ll_args.Length < 8) return new List<string> { "9", "PDF3D 인자 오류 (ITEM_ID, REV, PATH, MAINNAME, WBSCODE, STATUS, TEMPLATE 필요)" };
+            if (al_args.Length < 8) return new List<string> { "9", "PDF3D 인자 오류 (ITEM_ID, REV, PATH, MAINNAME, WBSCODE, STATUS, TEMPLATE 필요)" };
 
             StringWriter lo_log = new StringWriter();
-            int li_rc = Pdf3dBuilder.make_pdf3d(ll_args[1], ll_args[2], ll_args[3], ll_args[4], ll_args[5], ll_args[6], ll_args[7], lo_log, false);
+            int li_rc = Pdf3dBuilder.make_pdf3d(al_args[1], al_args[2], al_args[3], al_args[4], al_args[5], al_args[6], al_args[7], lo_log, false);
 
             List<string> ll_res = new List<string> { li_rc.ToString() };
             ll_res.AddRange(lo_log.ToString().Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries));
@@ -174,10 +174,10 @@ namespace NxUtil_MbomFlow.Core
         }
 
         // NX 종료 때까지 dll 유지
-        public static int GetUnloadOption(string ls_dummy) => (int)Session.LibraryUnloadOption.AtTermination;
+        public static int GetUnloadOption(string as_dummy) => (int)Session.LibraryUnloadOption.AtTermination;
 
         // NX 종료 시 파이프 대기 중단
-        public static void UnloadLibrary(string ls_dummy)
+        public static void UnloadLibrary(string as_dummy)
         {
             go_stop = true;
             try { go_server?.Dispose(); } catch (Exception) { }

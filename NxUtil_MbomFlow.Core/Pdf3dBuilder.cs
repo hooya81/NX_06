@@ -32,28 +32,28 @@ namespace NxUtil_MbomFlow.Core
         /// <summary>
         /// 3D PDF 생성 (별도 세션용 : 콘솔 출력, 업체마다 모두 닫음). 반환값 : 0 = 모두 성공, 1 = 하나 이상 실패
         /// </summary>
-        public static int make_pdf3d(string ls_id, string ls_rev, string ls_dir, string ls_main, string ls_wbs, string ls_status, string ls_template)
-            => make_pdf3d(ls_id, ls_rev, ls_dir, ls_main, ls_wbs, ls_status, ls_template, Console.Out, true);
+        public static int make_pdf3d(string as_id, string as_rev, string as_dir, string as_main, string as_wbs, string as_status, string as_template)
+            => make_pdf3d(as_id, as_rev, as_dir, as_main, as_wbs, as_status, as_template, Console.Out, true);
 
         /// <summary>
         /// 3D PDF 생성. 반환값 : 0 = 모두 성공, 1 = 하나 이상 실패
-        ///   ls_template : TDP 3D PDF 템플릿(.prt) 경로
-        ///   lo_out   : 로그 출력 대상
-        ///   lo_close : true = 업체마다 모든 파트 닫기 (별도 세션), false = 자기가 연 업체별 어셈블리만 닫고 원래 화면 복원 (실행 중인 NX)
+        ///   as_template : TDP 3D PDF 템플릿(.prt) 경로
+        ///   ao_out   : 로그 출력 대상
+        ///   ao_close : true = 업체마다 모든 파트 닫기 (별도 세션), false = 자기가 연 업체별 어셈블리만 닫고 원래 화면 복원 (실행 중인 NX)
         /// </summary>
-        public static int make_pdf3d(string ls_id, string ls_rev, string ls_dir, string ls_main, string ls_wbs, string ls_status, string ls_template, TextWriter lo_out, bool lo_close)
+        public static int make_pdf3d(string as_id, string as_rev, string as_dir, string as_main, string as_wbs, string as_status, string as_template, TextWriter ao_out, bool ao_close)
         {
-            go_out = lo_out;
-            go_close_all = lo_close;
-            gs_template = ls_template;
+            go_out = ao_out;
+            go_close_all = ao_close;
+            gs_template = as_template;
 
             if (!File.Exists(gs_template)) { go_out.WriteLine($"3D PDF 템플릿이 없습니다 : {gs_template}"); return 1; }
 
             go_session = Session.GetSession();
             BasePart lo_org_display = go_session.Parts.Display;   // 실행 중인 NX 에서 원래 보던 파트 (끝나면 복원)
 
-            string ls_txt_file = Path.Combine(ls_dir, $"{ls_id}@@{ls_wbs}.txt");
-            string ls_src_file = Path.Combine(ls_dir, ls_id + ".prt");
+            string ls_txt_file = Path.Combine(as_dir, $"{as_id}@@{as_wbs}.txt");
+            string ls_src_file = Path.Combine(as_dir, as_id + ".prt");
 
             if (!File.Exists(ls_txt_file)) { go_out.WriteLine($"{ls_txt_file} 파일이 존재하지 않습니다."); return 1; }
             if (!File.Exists(ls_src_file)) { go_out.WriteLine($"{ls_src_file} 파일이 존재하지 않습니다."); return 1; }
@@ -62,13 +62,13 @@ namespace NxUtil_MbomFlow.Core
             Dictionary<string, List<string>> ll_groups = load_groups(ls_txt_file, out int li_cnt, out string ls_last_id);
 
             // 2) 유닛 하나만 있으면 업체 분류(부품 삭제) 없이 PDF 생성
-            bool lo_skip_del = li_cnt == 1 && ls_last_id == ls_id;
+            bool lo_skip_del = li_cnt == 1 && ls_last_id == as_id;
 
             // 3) 업체마다 어셈블리 복사 → 다른 업체 부품 삭제 → 3D PDF
             int li_result = 0;
             foreach (KeyValuePair<string, List<string>> lo_grp in ll_groups)
             {
-                if (make_company_pdf(ls_src_file, ls_dir, ls_main, ls_wbs, ls_status, lo_grp.Key, lo_grp.Value, lo_skip_del) != 0)
+                if (make_company_pdf(ls_src_file, as_dir, as_main, as_wbs, as_status, lo_grp.Key, lo_grp.Value, lo_skip_del) != 0)
                     li_result = 1;
             }
 
@@ -77,15 +77,15 @@ namespace NxUtil_MbomFlow.Core
         }
 
         /// <summary>
-        /// txt 를 읽어 업체코드별 품번 목록으로 묶음 (li_cnt : 전체 줄 수, ls_last_id : 마지막 품번)
+        /// txt 를 읽어 업체코드별 품번 목록으로 묶음 (ai_cnt : 전체 줄 수, as_last_id : 마지막 품번)
         /// </summary>
-        static Dictionary<string, List<string>> load_groups(string ls_file, out int li_cnt, out string ls_last_id)
+        static Dictionary<string, List<string>> load_groups(string as_file, out int ai_cnt, out string as_last_id)
         {
             Dictionary<string, List<string>> ll_groups = new Dictionary<string, List<string>>();
-            li_cnt = 0;
-            ls_last_id = "";
+            ai_cnt = 0;
+            as_last_id = "";
 
-            foreach (string ls_line in File.ReadAllLines(ls_file, Encoding.UTF8))
+            foreach (string ls_line in File.ReadAllLines(as_file, Encoding.UTF8))
             {
                 string[] ll_prts = ls_line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);   // 공백 기준 분리
                 if (ll_prts.Length < 2) continue;   // 빈 줄 등 제외
@@ -94,8 +94,8 @@ namespace NxUtil_MbomFlow.Core
                 if (!ll_groups.ContainsKey(ls_company)) ll_groups[ls_company] = new List<string>();
                 ll_groups[ls_company].Add(ls_item);
 
-                li_cnt++;
-                ls_last_id = ls_item;
+                ai_cnt++;
+                as_last_id = ls_item;
                 go_out.WriteLine($"{ls_item} {ls_company}");
             }
 
@@ -105,22 +105,22 @@ namespace NxUtil_MbomFlow.Core
         /// <summary>
         /// 업체 하나 처리 : 원본 복사 → (필요 시) 다른 업체 부품 삭제 후 저장 → 3D PDF 생성. 반환값 : 0 = 성공, 1 = 실패
         /// </summary>
-        static int make_company_pdf(string ls_src_file, string ls_dir, string ls_main, string ls_wbs, string ls_status,
-                                    string ls_company, List<string> ll_keep_ids, bool lo_skip_del)
+        static int make_company_pdf(string as_src_file, string as_dir, string as_main, string as_wbs, string as_status,
+                                    string as_company, List<string> al_keep_ids, bool ao_skip_del)
         {
-            string ls_asy_file = Path.Combine(ls_dir, $"{ls_company}-{ls_wbs}.prt");
-            string ls_pdf_file = Path.Combine(ls_dir, $"{ls_main}-{ls_status}-{ls_wbs}{ls_company}.pdf");
+            string ls_asy_file = Path.Combine(as_dir, $"{as_company}-{as_wbs}.prt");
+            string ls_pdf_file = Path.Combine(as_dir, $"{as_main}-{as_status}-{as_wbs}{as_company}.pdf");
 
-            go_out.WriteLine($"[{ls_company}] 품번 {ll_keep_ids.Count}개 처리 시작");
+            go_out.WriteLine($"[{as_company}] 품번 {al_keep_ids.Count}개 처리 시작");
 
             Part lo_asy = null;
             try
             {
                 close_loaded_prt(ls_asy_file);                 // 같은 파일이 이미 열려 있으면 먼저 닫음
-                File.Copy(ls_src_file, ls_asy_file, true);   // 원본 어셈블리를 업체별 파일로 복사
+                File.Copy(as_src_file, ls_asy_file, true);   // 원본 어셈블리를 업체별 파일로 복사
                 lo_asy = open_prt(ls_asy_file);
 
-                if (!lo_skip_del) del_other_comps(lo_asy, ll_keep_ids);   // 이 업체 품번이 아닌 부품 삭제
+                if (!ao_skip_del) del_other_comps(lo_asy, al_keep_ids);   // 이 업체 품번이 아닌 부품 삭제
 
                 // 이전 PDF 삭제
                 if (File.Exists(ls_pdf_file))
@@ -136,7 +136,7 @@ namespace NxUtil_MbomFlow.Core
             }
             catch (Exception lo_ex)
             {
-                go_out.WriteLine($"[{ls_company}] 오류: {lo_ex.Message}");
+                go_out.WriteLine($"[{as_company}] 오류: {lo_ex.Message}");
                 return 1;
             }
             finally
@@ -148,9 +148,9 @@ namespace NxUtil_MbomFlow.Core
         }
 
         // 파트 열기 (화면 표시 파트로 열기)
-        static Part open_prt(string ls_file)
+        static Part open_prt(string as_file)
         {
-            BasePart lo_base = go_session.Parts.OpenBaseDisplay(ls_file, out PartLoadStatus lo_load);
+            BasePart lo_base = go_session.Parts.OpenBaseDisplay(as_file, out PartLoadStatus lo_load);
             lo_load.Dispose();
             return (Part)lo_base;
         }
@@ -158,9 +158,9 @@ namespace NxUtil_MbomFlow.Core
         /// <summary>
         /// 어셈블리 바로 아래 부품 중 남길 품번이 이름에 들어 있지 않은 부품을 삭제하고 저장
         /// </summary>
-        static void del_other_comps(Part lo_asy, List<string> ll_keep_ids)
+        static void del_other_comps(Part ao_asy, List<string> al_keep_ids)
         {
-            Component lo_root = lo_asy.ComponentAssembly.RootComponent;
+            Component lo_root = ao_asy.ComponentAssembly.RootComponent;
             List<Component> ll_dels = new List<Component>();
 
             if (lo_root != null)
@@ -168,7 +168,7 @@ namespace NxUtil_MbomFlow.Core
                 foreach (Component lo_comp in lo_root.GetChildren())
                 {
                     string ls_prt_id = get_comp_id(lo_comp);
-                    bool lo_keep = ll_keep_ids.Any(ls_keep => ls_prt_id.IndexOf(ls_keep, StringComparison.OrdinalIgnoreCase) >= 0);
+                    bool lo_keep = al_keep_ids.Any(as_keep => ls_prt_id.IndexOf(as_keep, StringComparison.OrdinalIgnoreCase) >= 0);
                     if (!lo_keep) ll_dels.Add(lo_comp);
                 }
             }
@@ -190,32 +190,32 @@ namespace NxUtil_MbomFlow.Core
             }
 
             // 변경사항 저장
-            PartSaveStatus lo_save = lo_asy.Save(BasePart.SaveComponents.False, BasePart.CloseAfterSave.False);
+            PartSaveStatus lo_save = ao_asy.Save(BasePart.SaveComponents.False, BasePart.CloseAfterSave.False);
             lo_save.Dispose();
             go_out.WriteLine("변경사항이 저장되었습니다");
         }
 
         // 부품의 품번 : 파트 파일 이름(확장자 제외), 로드 안 된 부품은 표시 이름
-        static string get_comp_id(Component lo_comp)
+        static string get_comp_id(Component ao_comp)
         {
-            Part lo_prt = lo_comp.Prototype as Part;
-            return lo_prt != null ? Path.GetFileNameWithoutExtension(lo_prt.FullPath) : lo_comp.DisplayName;
+            Part lo_prt = ao_comp.Prototype as Part;
+            return lo_prt != null ? Path.GetFileNameWithoutExtension(lo_prt.FullPath) : ao_comp.DisplayName;
         }
 
         /// <summary>
         /// 3D PDF 내보내기 (NX 기술 데이터 패키지(TDP) 게시, 저널 기록 코드 기준)
         ///   템플릿 : gs_template,  뷰포트 : gs_VIEWPORT_LABEL 에 gs_VIEWPORT_VIEW 뷰 표시,  모든 모델 뷰 포함
         /// </summary>
-        static void save_pdf3d(Part lo_asy, string ls_pdf_file)
+        static void save_pdf3d(Part ao_asy, string as_pdf_file)
         {
             NXOpen.TDP.Manager lo_tdp = NXOpen.TDP.Manager.GetManager(go_session);
-            NXOpen.TDP.PublisherBuilder lo_pub = lo_tdp.CreateTdpPublisherBuilder(lo_asy);
+            NXOpen.TDP.PublisherBuilder lo_pub = lo_tdp.CreateTdpPublisherBuilder(ao_asy);
 
             try
             {
                 lo_pub.ViewSelection = NXOpen.TDP.PublisherBuilder.ViewSelectionType.AllViews;   // 모든 모델 뷰 포함
                 lo_pub.AttachSvg = true;
-                lo_pub.OutputFilename = ls_pdf_file;   // 결과 PDF 경로
+                lo_pub.OutputFilename = as_pdf_file;   // 결과 PDF 경로
                 lo_pub.SetWorkTemplateFile(gs_template);   // 3D PDF 템플릿
 
                 // 템플릿 뷰포트에 보여 줄 뷰 지정 (뷰포트 이름이 템플릿에 없으면 false)
@@ -231,21 +231,21 @@ namespace NxUtil_MbomFlow.Core
             }
 
             // 게시 후 PDF 파일이 다 써질 때까지 대기
-            if (!chk_file_ready(ls_pdf_file, gi_PDF_WAIT_MS)) throw new Exception($"3D PDF 파일이 만들어지지 않았습니다 : {ls_pdf_file}");
+            if (!chk_file_ready(as_pdf_file, gi_PDF_WAIT_MS)) throw new Exception($"3D PDF 파일이 만들어지지 않았습니다 : {as_pdf_file}");
         }
 
         /// <summary>
-        /// 파일이 생기고 크기 변화가 멈출 때까지 0.5초 간격으로 확인 (최대 li_wait_ms). 준비되면 true
+        /// 파일이 생기고 크기 변화가 멈출 때까지 0.5초 간격으로 확인 (최대 ai_wait_ms). 준비되면 true
         /// </summary>
-        static bool chk_file_ready(string ls_file, int li_wait_ms)
+        static bool chk_file_ready(string as_file, int ai_wait_ms)
         {
             long li_last_size = -1;
 
-            for (int li_ms = 0; li_ms <= li_wait_ms; li_ms += 500)
+            for (int li_ms = 0; li_ms <= ai_wait_ms; li_ms += 500)
             {
-                if (File.Exists(ls_file))
+                if (File.Exists(as_file))
                 {
-                    long li_size = new FileInfo(ls_file).Length;
+                    long li_size = new FileInfo(as_file).Length;
                     if (li_size > 0 && li_size == li_last_size) return true;   // 0.5초 동안 크기 변화 없음 = 쓰기 완료
                     li_last_size = li_size;
                 }
@@ -256,31 +256,31 @@ namespace NxUtil_MbomFlow.Core
         }
 
         // 파트 하나만 닫기 (저장 안 함, 하위 부품은 그대로)
-        static void set_close_prt(Part lo_prt)
+        static void set_close_prt(Part ao_prt)
         {
-            try { lo_prt?.Close(BasePart.CloseWholeTree.False, BasePart.CloseModified.CloseModified, null); }
+            try { ao_prt?.Close(BasePart.CloseWholeTree.False, BasePart.CloseModified.CloseModified, null); }
             catch (Exception) { go_out.WriteLine("파트 닫기 실패"); }
         }
 
         // 같은 경로의 파트가 이미 열려 있으면 닫기
-        static void close_loaded_prt(string ls_file)
+        static void close_loaded_prt(string as_file)
         {
             foreach (BasePart lo_prt in go_session.Parts)
             {
-                if (!string.Equals(lo_prt.FullPath, ls_file, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.Equals(lo_prt.FullPath, as_file, StringComparison.OrdinalIgnoreCase)) continue;
                 set_close_prt(lo_prt as Part);
-                go_out.WriteLine($"{ls_file} 열려 있던 파트 닫음");
+                go_out.WriteLine($"{as_file} 열려 있던 파트 닫음");
                 return;
             }
         }
 
         // 원래 보던 파트를 다시 화면에 표시 (실행 중인 NX)
-        static void set_display(BasePart lo_prt)
+        static void set_display(BasePart ao_prt)
         {
-            if (lo_prt == null) return;
+            if (ao_prt == null) return;
             try
             {
-                go_session.Parts.SetActiveDisplay(lo_prt, DisplayPartOption.AllowAdditional, PartDisplayPartWorkPartOption.UseLast, out PartLoadStatus lo_load);
+                go_session.Parts.SetActiveDisplay(ao_prt, DisplayPartOption.AllowAdditional, PartDisplayPartWorkPartOption.UseLast, out PartLoadStatus lo_load);
                 lo_load.Dispose();
             }
             catch (Exception) { go_out.WriteLine("원래 화면 복원 실패"); }
