@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>NxUtil_Pdf3dFlow.Core</AssemblyName>
+    <RootNamespace>NxUtil_Pdf3dFlow.Core</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <!-- NX Open 참조 : 환경변수 UGII_BASE_DIR 기준 (NX 설치 폴더) -->
+  <ItemGroup>
+    <Reference Include="NXOpen">
+      <HintPath>$(UGII_BASE_DIR)\NXBIN\managed\NXOpen.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="NXOpen.Utilities">
+      <HintPath>$(UGII_BASE_DIR)\NXBIN\managed\NXOpen.Utilities.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

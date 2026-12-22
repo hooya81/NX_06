@@ -39,3 +39,29 @@
 | NxPartWatch (PartWatch, AsmBuilder.make_asm) | NxUtil_MbomFlow.Core (DocWatch, MbomBuilder.make_mbom) |
 | NxAsmBuild / make_asm.bat | NxUtil_MbomFlow.Build / NxUtil_MbomFlow_Build.bat |
 | NxClose / close.bat | NxUtil_MbomFlow.Close / NxUtil_MbomFlow_Close.bat |
+
+---
+
+# NxUtil_Pdf3dFlow
+
+업체코드별로 어셈블리를 나눠 3D PDF 를 만드는 도구입니다. (company_code_3dpdf_create.py 의 NX 버전)
+솔루션 : `NxUtil_Pdf3dFlow.sln` (프로젝트 2개)
+
+| 프로젝트 | 종류 | 내용 |
+|---|---|---|
+| `NxUtil_Pdf3dFlow.Core` | dll | `Pdf3dBuilder.make_pdf3d()` — 업체별 어셈블리 복사, 다른 업체 부품 삭제, 3D PDF 생성 |
+| `NxUtil_Pdf3dFlow.Build` | exe + `NxUtil_Pdf3dFlow_Build.bat` | 인자 6개를 받아 화면 없는 별도 NX 세션에서 `make_pdf3d()` 실행 |
+
+## 사용법
+- `NxUtil_Pdf3dFlow_Build.bat <ITEM_ID> <REV> <PATH> <MAINNAME> <WBSCODE> <STATUS>` (STATUS : rfq / po)
+- 읽는 파일 : `<PATH>\<ITEM_ID>@@<WBSCODE>.txt` — 한 줄 = `품번 업체코드`
+- 원본 어셈블리 : `<PATH>\<ITEM_ID>.prt`
+- 업체별 어셈블리 : `<PATH>\<업체코드>-<WBSCODE>.prt` (원본 복사 후 그 업체 품번이 이름에 들어간 부품만 남김)
+- 결과 PDF : `<PATH>\<MAINNAME>-<STATUS>-<WBSCODE><업체코드>.pdf`
+- txt 에 유닛 품번(ITEM_ID) 한 줄만 있으면 부품 삭제 없이 3D PDF 생성
+
+## 남은 작업
+- `Pdf3dBuilder.save_pdf3d()` : NX 기술 데이터 패키지(TDP) 게시 코드가 아직 비어 있음 (실행 시 오류로 표시됨)
+  - NX 에서 저널 기록 → [기술 데이터 패키지 게시 → 3D PDF] 실행 → 기록된 `PublisherBuilder` 코드를 이 함수에 옮기기
+  - TDP 게시는 별도 NX 라이선스가 필요할 수 있음
+- `gs_TEMPLATE` : 3D PDF 템플릿 경로 (Solid Edge 의 Master_3DPDF_A0.dft 에 해당하는 NX TDP 템플릿)
