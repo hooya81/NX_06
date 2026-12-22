@@ -234,13 +234,6 @@ namespace NxUtil_MbomFlow.Core
                 Zx = ll_m[8], Zy = ll_m[9], Zz = ll_m[10]
             };
         }
-            else
-            {
-                lo_mx.Xx = ll_m[0]; lo_mx.Xy = ll_m[1]; lo_mx.Xz = ll_m[2];
-                lo_mx.Yx = ll_m[4]; lo_mx.Yy = ll_m[5]; lo_mx.Yz = ll_m[6];
-                lo_mx.Zx = ll_m[8]; lo_mx.Zy = ll_m[9]; lo_mx.Zz = ll_m[10];
-            }
-        }
 
         // 컴포넌트 이름 : 파일 이름(확장자 제외)
         static string get_comp_name(string ls_path) => Path.GetFileNameWithoutExtension(ls_path).ToUpper();
