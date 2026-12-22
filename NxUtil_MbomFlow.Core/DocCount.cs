@@ -24,7 +24,7 @@ namespace NxUtil_MbomFlow.Core
         /// </summary>
         public static List<string> get_doc_list(int ai_pid)
         {
-            List<string> ll_res = NxPipe.send_request(ai_pid, "COUNT");
+            List<string> ll_res = NxPipe.send_request(ai_pid, NxPipe.gs_REQ_DOC_COUNT);
             return ll_res?.Where(as_v => as_v.Trim() != "").ToList();   // 빈 줄 제외
         }
     }

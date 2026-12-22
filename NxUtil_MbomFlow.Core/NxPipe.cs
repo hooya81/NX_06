@@ -8,13 +8,18 @@ namespace NxUtil_MbomFlow.Core
 {
     /// <summary>
     /// [NX 밖에서 호출] 실행 중인 NX 안의 DocWatch 에 파이프로 요청을 보내고 응답을 받음
-    ///   요청 : 한 줄 (명령 [TAB] 인자 ...)   예) "COUNT",  "MBOM\tA1234\tA\tD:\WORK\tSTOCKER",  "PDF3D\t..."
+    ///   요청 : 한 줄 (요청 이름 [TAB] 인자 ...)   요청 이름은 아래 gs_REQ_ 상수 (처리하는 클래스.함수 이름)
     ///   응답 : 여러 줄 (DocWatch 가 다 보내고 연결을 끊으면 끝)
     /// ※ NXOpen 을 쓰지 않으므로 NX 세션/라이선스를 잡지 않음
     /// </summary>
     public static class NxPipe
     {
         const int gi_TIMEOUT_MS = 2000;   // NX 연결 대기 시간(ms)
+
+        // 요청 이름 : 처리하는 클래스.함수 이름으로 유니크하게 (보내는 쪽 NxPipe/DocCount, 받는 쪽 DocWatch 가 같이 사용)
+        public const string gs_REQ_DOC_COUNT = "NxUtil_MbomFlow.DocCount.get_doc_count";   // 열린 문서 목록
+        public const string gs_REQ_MAKE_MBOM = "NxUtil_MbomFlow.MbomBuilder.make_mbom";    // MBOM 생성
+        public const string gs_REQ_MAKE_PDF3D = "NxUtil_MbomFlow.Pdf3dBuilder.make_pdf3d"; // 3D PDF 생성
 
         // NX 프로세스(PID)별 파이프 이름
         public static string get_pipe_name(int ai_pid) => "NxUtil_MbomFlow_" + ai_pid;
@@ -58,7 +63,7 @@ namespace NxUtil_MbomFlow.Core
         {
             al_log = new List<string>();
 
-            List<string> ll_res = send_request(ai_pid, string.Join("\t", "MBOM", as_id, as_rev, as_dir, as_name));
+            List<string> ll_res = send_request(ai_pid, string.Join("\t", gs_REQ_MAKE_MBOM, as_id, as_rev, as_dir, as_name));
             if (ll_res == null || ll_res.Count == 0) return -1;   // 연결 실패
 
             // 첫 줄 = 결과 코드, 나머지 = 로그
@@ -74,7 +79,7 @@ namespace NxUtil_MbomFlow.Core
         {
             al_log = new List<string>();
 
-            List<string> ll_res = send_request(ai_pid, string.Join("\t", "PDF3D", as_id, as_rev, as_dir, as_main, as_wbs, as_status, as_template));
+            List<string> ll_res = send_request(ai_pid, string.Join("\t", gs_REQ_MAKE_PDF3D, as_id, as_rev, as_dir, as_main, as_wbs, as_status, as_template));
             if (ll_res == null || ll_res.Count == 0) return -1;   // 연결 실패
 
             // 첫 줄 = 결과 코드, 나머지 = 로그

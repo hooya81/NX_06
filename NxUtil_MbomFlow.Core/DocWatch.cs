@@ -13,9 +13,10 @@ namespace NxUtil_MbomFlow.Core
     /// <summary>
     /// [NX 안에서 실행] NX 시작 시 자동으로 로드되어 외부 요청을 파이프로 받아 처리
     ///   파이프 이름 : NxUtil_MbomFlow_&lt;NX PID&gt;
-    ///   COUNT : 열린 파트 경로 목록 응답 (메모리에 들고 있던 목록)
-    ///   MBOM  : 현재 NX 세션에서 MbomBuilder.make_mbom 실행 → 첫 줄 결과 코드 + 로그 응답
-    ///   PDF3D : 현재 NX 세션에서 Pdf3dBuilder.make_pdf3d 실행 → 첫 줄 결과 코드 + 로그 응답
+    ///   요청 이름은 NxPipe.gs_REQ_ 상수 (처리하는 클래스.함수 이름)
+    ///   gs_REQ_DOC_COUNT  : 열린 파트 경로 목록 응답 (메모리에 들고 있던 목록)
+    ///   gs_REQ_MAKE_MBOM  : 현재 NX 세션에서 MbomBuilder.make_mbom 실행 → 첫 줄 결과 코드 + 로그 응답
+    ///   gs_REQ_MAKE_PDF3D : 현재 NX 세션에서 Pdf3dBuilder.make_pdf3d 실행 → 첫 줄 결과 코드 + 로그 응답
     /// 외부에서는 DocCount.get_doc_count(pid), NxPipe.run_mbom(pid, ...), NxPipe.run_pdf3d(pid, ...) 로 호출
     /// 설치 : 이 dll 을 NX 의 startup 폴더에 복사 (예: %UGII_USER_DIR%\startup)
     /// </summary>
@@ -126,16 +127,16 @@ namespace NxUtil_MbomFlow.Core
         {
             string[] ll_args = as_request.Split('\t');
 
-            switch (ll_args[0].Trim().ToUpper())
+            switch (ll_args[0].Trim())   // 요청 이름은 대소문자까지 정확히 일치해야 함
             {
-                case "COUNT":
+                case NxPipe.gs_REQ_DOC_COUNT:
                     return gl_docs;
 
-                case "MBOM":
+                case NxPipe.gs_REQ_MAKE_MBOM:
                     // NXOpen 작업은 반드시 NX 메인 스레드에서 실행
                     return (List<string>)go_ui.Invoke(new Func<List<string>>(() => run_mbom(ll_args)));
 
-                case "PDF3D":
+                case NxPipe.gs_REQ_MAKE_PDF3D:
                     return (List<string>)go_ui.Invoke(new Func<List<string>>(() => run_pdf3d(ll_args)));
 
                 default:
@@ -148,7 +149,7 @@ namespace NxUtil_MbomFlow.Core
         /// </summary>
         static List<string> run_mbom(string[] al_args)
         {
-            if (al_args.Length < 5) return new List<string> { "9", "MBOM 인자 오류 (ITEM_ID, REV, PATH, NAME 필요)" };
+            if (al_args.Length < 5) return new List<string> { "9", "make_mbom 인자 오류 (ITEM_ID, REV, PATH, NAME 필요)" };
 
             StringWriter lo_log = new StringWriter();
             int li_rc = MbomBuilder.make_mbom(al_args[1], al_args[2], al_args[3], al_args[4], lo_log, false);
@@ -163,7 +164,7 @@ namespace NxUtil_MbomFlow.Core
         /// </summary>
         static List<string> run_pdf3d(string[] al_args)
         {
-            if (al_args.Length < 8) return new List<string> { "9", "PDF3D 인자 오류 (ITEM_ID, REV, PATH, MAINNAME, WBSCODE, STATUS, TEMPLATE 필요)" };
+            if (al_args.Length < 8) return new List<string> { "9", "make_pdf3d 인자 오류 (ITEM_ID, REV, PATH, MAINNAME, WBSCODE, STATUS, TEMPLATE 필요)" };
 
             StringWriter lo_log = new StringWriter();
             int li_rc = Pdf3dBuilder.make_pdf3d(al_args[1], al_args[2], al_args[3], al_args[4], al_args[5], al_args[6], al_args[7], lo_log, false);
