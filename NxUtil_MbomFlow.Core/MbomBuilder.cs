@@ -36,9 +36,9 @@ namespace NxUtil_MbomFlow.Core
         /// <summary>
         /// 어셈블리 생성. 반환값 : 0 = 성공, 1 = 실패
         ///   ao_out   : 로그 출력 대상
-        ///   ao_close : true = 끝나면 남은 파트도 모두 닫기 (별도 세션), false = 만든 어셈블리만 저장 후 닫고 다른 파트는 그대로 (실행 중인 NX)
+        ///   ab_close : true = 끝나면 남은 파트도 모두 닫기 (별도 세션), false = 만든 어셈블리만 저장 후 닫고 다른 파트는 그대로 (실행 중인 NX)
         /// </summary>
-        public static int make_mbom(string as_id, string as_rev, string as_dir, string as_name, TextWriter ao_out, bool ao_close)
+        public static int make_mbom(string as_id, string as_rev, string as_dir, string as_name, TextWriter ao_out, bool ab_close)
         {
             go_out = ao_out;
             string ls_open_file = Path.Combine(as_dir, as_id + ".txt");
@@ -92,7 +92,7 @@ namespace NxUtil_MbomFlow.Core
             {
                 // 5) 마무리 : 어셈블리 저장 후 닫기 (새로 만든 placeholder 부품도 함께 저장)
                 save_close_asy(lo_asy, ls_save_file);
-                if (ao_close) set_close_all();   // 별도 세션이면 남은 파트도 모두 닫기
+                if (ab_close) set_close_all();   // 별도 세션이면 남은 파트도 모두 닫기
             }
 
             return li_result;

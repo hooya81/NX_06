@@ -26,7 +26,7 @@ namespace NxUtil_MbomFlow.Core
 
         static Session go_session;
         static TextWriter go_out = Console.Out;   // 로그 출력 대상 (exe : 콘솔, NX 안 : 파이프 응답)
-        static bool go_close_all = true;          // true = 별도 세션 (모두 닫기), false = 실행 중인 NX (연 파트만 닫기)
+        static bool gb_close_all = true;          // true = 별도 세션 (모두 닫기), false = 실행 중인 NX (연 파트만 닫기)
         static string gs_template = "";           // TDP 3D PDF 템플릿 경로 (호출하는 쪽에서 넘김, 보통 bat 폴더)
 
         /// <summary>
@@ -39,12 +39,12 @@ namespace NxUtil_MbomFlow.Core
         /// 3D PDF 생성. 반환값 : 0 = 모두 성공, 1 = 하나 이상 실패
         ///   as_template : TDP 3D PDF 템플릿(.prt) 경로
         ///   ao_out   : 로그 출력 대상
-        ///   ao_close : true = 업체마다 모든 파트 닫기 (별도 세션), false = 자기가 연 업체별 어셈블리만 닫고 원래 화면 복원 (실행 중인 NX)
+        ///   ab_close : true = 업체마다 모든 파트 닫기 (별도 세션), false = 자기가 연 업체별 어셈블리만 닫고 원래 화면 복원 (실행 중인 NX)
         /// </summary>
-        public static int make_pdf3d(string as_id, string as_rev, string as_dir, string as_main, string as_wbs, string as_status, string as_template, TextWriter ao_out, bool ao_close)
+        public static int make_pdf3d(string as_id, string as_rev, string as_dir, string as_main, string as_wbs, string as_status, string as_template, TextWriter ao_out, bool ab_close)
         {
             go_out = ao_out;
-            go_close_all = ao_close;
+            gb_close_all = ab_close;
             gs_template = as_template;
 
             if (!File.Exists(gs_template)) { go_out.WriteLine($"3D PDF 템플릿이 없습니다 : {gs_template}"); return 1; }
@@ -62,17 +62,17 @@ namespace NxUtil_MbomFlow.Core
             Dictionary<string, List<string>> ll_groups = load_groups(ls_txt_file, out int li_cnt, out string ls_last_id);
 
             // 2) 유닛 하나만 있으면 업체 분류(부품 삭제) 없이 PDF 생성
-            bool lo_skip_del = li_cnt == 1 && ls_last_id == as_id;
+            bool lb_skip_del = li_cnt == 1 && ls_last_id == as_id;
 
             // 3) 업체마다 어셈블리 복사 → 다른 업체 부품 삭제 → 3D PDF
             int li_result = 0;
             foreach (KeyValuePair<string, List<string>> lo_grp in ll_groups)
             {
-                if (make_company_pdf(ls_src_file, as_dir, as_main, as_wbs, as_status, lo_grp.Key, lo_grp.Value, lo_skip_del) != 0)
+                if (make_company_pdf(ls_src_file, as_dir, as_main, as_wbs, as_status, lo_grp.Key, lo_grp.Value, lb_skip_del) != 0)
                     li_result = 1;
             }
 
-            if (!go_close_all) set_display(lo_org_display);   // 사용자가 보던 화면으로 되돌림
+            if (!gb_close_all) set_display(lo_org_display);   // 사용자가 보던 화면으로 되돌림
             return li_result;
         }
 
@@ -106,7 +106,7 @@ namespace NxUtil_MbomFlow.Core
         /// 업체 하나 처리 : 원본 복사 → (필요 시) 다른 업체 부품 삭제 후 저장 → 3D PDF 생성. 반환값 : 0 = 성공, 1 = 실패
         /// </summary>
         static int make_company_pdf(string as_src_file, string as_dir, string as_main, string as_wbs, string as_status,
-                                    string as_company, List<string> al_keep_ids, bool ao_skip_del)
+                                    string as_company, List<string> al_keep_ids, bool ab_skip_del)
         {
             string ls_asy_file = Path.Combine(as_dir, $"{as_company}-{as_wbs}.prt");
             string ls_pdf_file = Path.Combine(as_dir, $"{as_main}-{as_status}-{as_wbs}{as_company}.pdf");
@@ -120,7 +120,7 @@ namespace NxUtil_MbomFlow.Core
                 File.Copy(as_src_file, ls_asy_file, true);   // 원본 어셈블리를 업체별 파일로 복사
                 lo_asy = open_prt(ls_asy_file);
 
-                if (!ao_skip_del) del_other_comps(lo_asy, al_keep_ids);   // 이 업체 품번이 아닌 부품 삭제
+                if (!ab_skip_del) del_other_comps(lo_asy, al_keep_ids);   // 이 업체 품번이 아닌 부품 삭제
 
                 // 이전 PDF 삭제
                 if (File.Exists(ls_pdf_file))
@@ -142,7 +142,7 @@ namespace NxUtil_MbomFlow.Core
             finally
             {
                 // 다음 업체를 위해 닫기 : 별도 세션이면 모두, 실행 중인 NX 면 이 어셈블리만
-                if (go_close_all) set_close_all();
+                if (gb_close_all) set_close_all();
                 else set_close_prt(lo_asy);
             }
         }
@@ -168,8 +168,8 @@ namespace NxUtil_MbomFlow.Core
                 foreach (Component lo_comp in lo_root.GetChildren())
                 {
                     string ls_prt_id = get_comp_id(lo_comp);
-                    bool lo_keep = al_keep_ids.Any(as_keep => ls_prt_id.IndexOf(as_keep, StringComparison.OrdinalIgnoreCase) >= 0);
-                    if (!lo_keep) ll_dels.Add(lo_comp);
+                    bool lb_keep = al_keep_ids.Any(as_keep => ls_prt_id.IndexOf(as_keep, StringComparison.OrdinalIgnoreCase) >= 0);
+                    if (!lb_keep) ll_dels.Add(lo_comp);
                 }
             }
 

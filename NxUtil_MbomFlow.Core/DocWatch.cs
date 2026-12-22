@@ -25,7 +25,7 @@ namespace NxUtil_MbomFlow.Core
         static Session go_session;
         static Control go_ui;                                         // NX 메인 스레드로 작업을 넘기는 용도
         static volatile List<string> gl_docs = new List<string>();   // 현재 열린 파트 경로 목록
-        static volatile bool go_stop;                                 // 파이프 대기 종료 신호
+        static volatile bool gb_stop;                                 // 파이프 대기 종료 신호
         static NamedPipeServerStream go_server;                       // 현재 대기 중인 파이프
 
         /// <summary>
@@ -93,7 +93,7 @@ namespace NxUtil_MbomFlow.Core
         {
             string ls_name = NxPipe.get_pipe_name(Process.GetCurrentProcess().Id);
 
-            while (!go_stop)
+            while (!gb_stop)
             {
                 try
                 {
@@ -114,7 +114,7 @@ namespace NxUtil_MbomFlow.Core
                 }
                 catch (Exception)
                 {
-                    if (go_stop) break;   // 종료 중이면 빠져나감
+                    if (gb_stop) break;   // 종료 중이면 빠져나감
                     Thread.Sleep(500);    // 그 외 오류는 잠시 후 다시 대기
                 }
             }
@@ -180,7 +180,7 @@ namespace NxUtil_MbomFlow.Core
         // NX 종료 시 파이프 대기 중단
         public static void UnloadLibrary(string as_dummy)
         {
-            go_stop = true;
+            gb_stop = true;
             try { go_server?.Dispose(); } catch (Exception) { }
         }
     }
