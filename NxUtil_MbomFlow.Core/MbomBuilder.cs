@@ -168,13 +168,13 @@ namespace NxUtil_MbomFlow.Core
         /// </summary>
         static void get_path_matrix(string ls_line, out string ls_path, out double[] ll_m)
         {
-            string[] ll_cols = ls_line.Trim().Split('\t');   // 탭 기준 분리
-            if (ll_cols.Length < 3) throw new FormatException($"값이 3개여야 함: {ls_line}");
+            string[] ll_prts = ls_line.Trim().Split('\t');   // 탭 기준 분리
+            if (ll_prts.Length < 3) throw new FormatException($"값이 3개여야 함: {ls_line}");
 
-            ls_path = ll_cols[0].Trim();
+            ls_path = ll_prts[0].Trim();
             if (Path.GetExtension(ls_path).ToLower() != ".prt") throw new FormatException($"prt 파일만 사용 가능: {ls_line}");
 
-            string[] ll_nums = ll_cols[2].Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            string[] ll_nums = ll_prts[2].Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
             if (ll_nums.Length != 16) throw new FormatException($"행렬 요소가 정확히 16개여야 함: {ls_line}");
 
             ll_m = new double[16];
