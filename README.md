@@ -22,7 +22,7 @@
 - `DocCount.get_doc_list(pid)` : 열린 문서 경로 목록
 - `DocWatch.Startup()` : NX 시작 시 자동 호출 — 파이프(`NxUtil_MbomFlow_<PID>`)로 요청을 받음
   - `COUNT` : 열린 문서 목록 응답
-  - `MBOM` : 현재 NX 세션(메인 스레드)에서 `make_mbom()` 실행, 결과 어셈블리를 화면에 표시하고 사용자 파트는 닫지 않음
+  - `MBOM` : 현재 NX 세션(메인 스레드)에서 `make_mbom()` 실행, 결과 어셈블리는 저장 후 닫고 사용자 파트는 닫지 않음
   - `PDF3D` : 현재 NX 세션(메인 스레드)에서 `make_pdf3d()` 실행, 업체별 어셈블리만 열고 닫으며 끝나면 원래 화면 복원
 
 ## 사용법

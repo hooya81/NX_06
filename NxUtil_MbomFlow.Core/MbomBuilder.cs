@@ -36,7 +36,7 @@ namespace NxUtil_MbomFlow.Core
         /// <summary>
         /// 어셈블리 생성. 반환값 : 0 = 성공, 1 = 실패
         ///   lo_out   : 로그 출력 대상
-        ///   lo_close : true = 끝나면 모든 파트 닫기 (별도 세션), false = 결과를 화면에 표시하고 다른 파트는 그대로 (실행 중인 NX)
+        ///   lo_close : true = 끝나면 남은 파트도 모두 닫기 (별도 세션), false = 만든 어셈블리만 저장 후 닫고 다른 파트는 그대로 (실행 중인 NX)
         /// </summary>
         public static int make_mbom(string ls_id, string ls_rev, string ls_dir, string ls_name, TextWriter lo_out, bool lo_close)
         {
@@ -81,11 +81,6 @@ namespace NxUtil_MbomFlow.Core
                     // 확인용 : 실제 들어간 위치 출력
                     print_position(Path.GetFileName(ls_path), lo_comp);
                 }
-
-                // 5) 저장 (새로 만든 placeholder 부품도 함께 저장)
-                PartSaveStatus lo_save = lo_asy.Save(BasePart.SaveComponents.True, BasePart.CloseAfterSave.False);
-                lo_save.Dispose();
-                go_out.WriteLine($"저장 완료 {ls_save_file}");
             }
             catch (Exception lo_ex)
             {
@@ -95,10 +90,9 @@ namespace NxUtil_MbomFlow.Core
             }
             finally
             {
-                // 6) 마무리 : 별도 세션이면 모두 닫고, 실행 중인 NX 면 결과를 화면에 표시
-                if (lo_close) set_close_all();
-                else if (li_result == 0) set_display(lo_asy);
-                else set_close_prt(lo_asy);   // 실패한 어셈블리만 닫음 (사용자 파트는 그대로)
+                // 5) 마무리 : 어셈블리 저장 후 닫기 (새로 만든 placeholder 부품도 함께 저장)
+                save_close_asy(lo_asy, ls_save_file);
+                if (lo_close) set_close_all();   // 별도 세션이면 남은 파트도 모두 닫기
             }
 
             return li_result;
@@ -118,18 +112,21 @@ namespace NxUtil_MbomFlow.Core
             }
         }
 
-        // 만든 어셈블리를 화면에 표시 (실행 중인 NX)
-        static void set_display(Part lo_asy)
+        // 어셈블리 저장 후 닫기 (하위 부품 포함 저장, 어셈블리만 닫음)
+        static void save_close_asy(Part lo_asy, string ls_save_file)
         {
+            if (lo_asy == null) return;   // 어셈블리를 만들기 전에 실패한 경우
+
             try
             {
-                go_session.Parts.SetActiveDisplay(lo_asy, DisplayPartOption.AllowAdditional, PartDisplayPartWorkPartOption.UseLast, out PartLoadStatus lo_load);
-                lo_load.Dispose();
-                go_out.WriteLine("Assembly 화면 표시");
+                PartSaveStatus lo_save = lo_asy.Save(BasePart.SaveComponents.True, BasePart.CloseAfterSave.True);
+                lo_save.Dispose();
+                go_out.WriteLine($"저장 후 닫음 {ls_save_file}");
             }
             catch (Exception lo_ex)
             {
-                go_out.WriteLine("Assembly 화면 표시 실패: " + lo_ex.Message);
+                go_out.WriteLine("Assembly 저장 실패: " + lo_ex.Message);
+                set_close_prt(lo_asy);   // 저장이 안 되면 닫기만
             }
         }
 
