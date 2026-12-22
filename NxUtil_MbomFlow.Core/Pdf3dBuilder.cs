@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using NXOpen;
 using NXOpen.Assemblies;
 
@@ -22,6 +23,7 @@ namespace NxUtil_MbomFlow.Core
         const string gs_TEMPLATE = @"C:\temp\temp3dpdf.prt";   // TDP 3D PDF 템플릿 (저널 기록 값, 환경에 맞게 변경)
         const string gs_VIEWPORT_LABEL = "Viewport1";            // 템플릿 안의 뷰포트 이름
         const string gs_VIEWPORT_VIEW = "Back";                  // 그 뷰포트에 보여 줄 모델 뷰
+        const int gi_PDF_WAIT_MS = 30000;                         // PDF 파일 생성 최대 대기 시간(ms)
 
         static Session go_session;
         static TextWriter go_out = Console.Out;   // 로그 출력 대상 (exe : 콘솔, NX 안 : 파이프 응답)
@@ -223,7 +225,29 @@ namespace NxUtil_MbomFlow.Core
                 lo_pub.Destroy();
             }
 
-            if (!File.Exists(ls_pdf_file)) throw new Exception($"3D PDF 파일이 만들어지지 않았습니다 : {ls_pdf_file}");
+            // 게시 후 PDF 파일이 다 써질 때까지 대기
+            if (!chk_file_ready(ls_pdf_file, gi_PDF_WAIT_MS)) throw new Exception($"3D PDF 파일이 만들어지지 않았습니다 : {ls_pdf_file}");
+        }
+
+        /// <summary>
+        /// 파일이 생기고 크기 변화가 멈출 때까지 0.5초 간격으로 확인 (최대 li_wait_ms). 준비되면 true
+        /// </summary>
+        static bool chk_file_ready(string ls_file, int li_wait_ms)
+        {
+            long ld_last_size = -1;
+
+            for (int li_ms = 0; li_ms <= li_wait_ms; li_ms += 500)
+            {
+                if (File.Exists(ls_file))
+                {
+                    long ld_size = new FileInfo(ls_file).Length;
+                    if (ld_size > 0 && ld_size == ld_last_size) return true;   // 0.5초 동안 크기 변화 없음 = 쓰기 완료
+                    ld_last_size = ld_size;
+                }
+                Thread.Sleep(500);
+            }
+
+            return false;
         }
 
         // 파트 하나만 닫기 (저장 안 함, 하위 부품은 그대로)
