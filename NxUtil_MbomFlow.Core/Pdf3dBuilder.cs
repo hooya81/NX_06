@@ -23,7 +23,7 @@ namespace NxUtil_MbomFlow.Core
         const string gs_TEMPLATE = @"C:\temp\temp3dpdf.prt";   // TDP 3D PDF 템플릿 (저널 기록 값, 환경에 맞게 변경)
         const string gs_VIEWPORT_LABEL = "Viewport1";            // 템플릿 안의 뷰포트 이름
         const string gs_VIEWPORT_VIEW = "Back";                  // 그 뷰포트에 보여 줄 모델 뷰
-        const int gi_PDF_WAIT_MS = 30000;                         // PDF 파일 생성 최대 대기 시간(ms)
+        const int gi_PDF_WAIT_MS = 10000;                         // PDF 파일 생성 최대 대기 시간(ms)
 
         static Session go_session;
         static TextWriter go_out = Console.Out;   // 로그 출력 대상 (exe : 콘솔, NX 안 : 파이프 응답)
