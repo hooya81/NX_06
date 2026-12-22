@@ -41,9 +41,9 @@ namespace NxUtil_MbomFlow.Core
                 IntPtr lo_handle = go_ui.Handle;   // 핸들을 지금(메인 스레드) 만들어 둠
 
                 // 파트 열기/생성/닫기 이벤트 등록 (NX 메인 스레드에서 호출됨)
-                go_session.Parts.AddPartOpenedHandler(new PartCollection.OpenedHandler(on_prt_opened));
-                go_session.Parts.AddPartCreatedHandler(new PartCollection.CreatedHandler(on_prt_created));
-                go_session.Parts.AddPartClosedHandler(new PartCollection.ClosedHandler(on_prt_closed));
+                go_session.Parts.AddPartOpenedHandler(on_prt_opened);
+                go_session.Parts.AddPartCreatedHandler(on_prt_created);
+                go_session.Parts.AddPartClosedHandler(on_prt_closed);
 
                 set_docs(null);   // 시작 시점 목록
 
