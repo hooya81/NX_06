@@ -15,7 +15,8 @@ namespace NxUtil_MbomFlow.Core
     ///   파이프 이름 : NxUtil_MbomFlow_&lt;NX PID&gt;
     ///   COUNT : 열린 파트 경로 목록 응답 (메모리에 들고 있던 목록)
     ///   MBOM  : 현재 NX 세션에서 MbomBuilder.make_mbom 실행 → 첫 줄 결과 코드 + 로그 응답
-    /// 외부에서는 DocCount.get_doc_count(pid), NxPipe.run_mbom(pid, ...) 로 호출
+    ///   PDF3D : 현재 NX 세션에서 Pdf3dBuilder.make_pdf3d 실행 → 첫 줄 결과 코드 + 로그 응답
+    /// 외부에서는 DocCount.get_doc_count(pid), NxPipe.run_mbom(pid, ...), NxPipe.run_pdf3d(pid, ...) 로 호출
     /// 설치 : 이 dll 을 NX 의 startup 폴더에 복사 (예: %UGII_USER_DIR%\startup)
     /// </summary>
     public static class DocWatch
@@ -134,6 +135,9 @@ namespace NxUtil_MbomFlow.Core
                     // NXOpen 작업은 반드시 NX 메인 스레드에서 실행
                     return (List<string>)go_ui.Invoke(new Func<List<string>>(() => run_mbom(ll_args)));
 
+                case "PDF3D":
+                    return (List<string>)go_ui.Invoke(new Func<List<string>>(() => run_pdf3d(ll_args)));
+
                 default:
                     return new List<string> { "9", "알 수 없는 요청: " + ls_request };
             }
@@ -148,6 +152,21 @@ namespace NxUtil_MbomFlow.Core
 
             StringWriter lo_log = new StringWriter();
             int li_rc = MbomBuilder.make_mbom(ll_args[1], ll_args[2], ll_args[3], ll_args[4], lo_log, false);
+
+            List<string> ll_res = new List<string> { li_rc.ToString() };
+            ll_res.AddRange(lo_log.ToString().Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries));
+            return ll_res;
+        }
+
+        /// <summary>
+        /// [NX 메인 스레드] 현재 세션에서 업체코드별 3D PDF 생성 → 첫 줄 결과 코드 + 로그
+        /// </summary>
+        static List<string> run_pdf3d(string[] ll_args)
+        {
+            if (ll_args.Length < 7) return new List<string> { "9", "PDF3D 인자 오류 (ITEM_ID, REV, PATH, MAINNAME, WBSCODE, STATUS 필요)" };
+
+            StringWriter lo_log = new StringWriter();
+            int li_rc = Pdf3dBuilder.make_pdf3d(ll_args[1], ll_args[2], ll_args[3], ll_args[4], ll_args[5], ll_args[6], lo_log, false);
 
             List<string> ll_res = new List<string> { li_rc.ToString() };
             ll_res.AddRange(lo_log.ToString().Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries));

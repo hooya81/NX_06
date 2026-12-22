@@ -8,7 +8,7 @@
 |---|---|---|
 | `NxUtil_MbomFlow.Core` | dll | 공용 함수 — MBOM 생성(MbomBuilder), 3D PDF 생성(Pdf3dBuilder), 열린 문서 기록(DocWatch) / 조회(DocCount) |
 | `NxUtil_MbomFlow.Build` | exe + `NxUtil_MbomFlow_Build.bat` | 실행 중인 NX 가 있으면 그 NX 에서, 없으면 별도 세션에서 `make_mbom()` 실행 |
-| `NxUtil_MbomFlow.Pdf3d` | exe + `NxUtil_MbomFlow_Pdf3d.bat` | 인자 6개를 받아 별도 NX 세션에서 `Pdf3dBuilder.make_pdf3d()` 실행 (업체코드별 3D PDF) |
+| `NxUtil_MbomFlow.Pdf3d` | exe + `NxUtil_MbomFlow_Pdf3d.bat` | 실행 중인 NX 가 있으면 그 NX 에서, 없으면 별도 세션에서 `Pdf3dBuilder.make_pdf3d()` 실행 (업체코드별 3D PDF) |
 | `NxUtil_MbomFlow.Close` | exe + `NxUtil_MbomFlow_Close.bat` | `DocCount.get_doc_count()` 로 확인 후 NX 종료 |
 
 빌드하면 각 exe 옆에 `NxUtil_MbomFlow.Core.dll` 과 bat 이 복사됩니다.
@@ -17,11 +17,13 @@
 - `MbomBuilder.make_mbom(ITEM_ID, REV, PATH, NAME)` : `<PATH>\<ITEM_ID>.txt` 를 읽어 `<PATH>\<ITEM_ID>.prt` 생성 (0 = 성공, 1 = 실패)
   - txt 한 줄 : `prt 경로 [TAB] (사용 안 함) [TAB] NX 행렬 16개(mm)` — 0~2 X축, 4~6 Y축, 8~10 Z축, 위치 12~14 (또는 3·7·11)
 - `NxPipe.run_mbom(pid, ITEM_ID, REV, PATH, NAME, out log)` : 실행 중인 NX 에 MBOM 생성 요청 (0 = 성공, 1 = 실패, -1 = NX 응답 없음)
+- `NxPipe.run_pdf3d(pid, ITEM_ID, REV, PATH, MAINNAME, WBSCODE, STATUS, out log)` : 실행 중인 NX 에 3D PDF 생성 요청 (0 = 성공, 1 = 실패, -1 = NX 응답 없음)
 - `DocCount.get_doc_count(pid)` : NX 에 파이프로 물어봐 열린 문서 수 반환 (2초 안에 응답 없으면 -1)
 - `DocCount.get_doc_list(pid)` : 열린 문서 경로 목록
 - `DocWatch.Startup()` : NX 시작 시 자동 호출 — 파이프(`NxUtil_MbomFlow_<PID>`)로 요청을 받음
   - `COUNT` : 열린 문서 목록 응답
   - `MBOM` : 현재 NX 세션(메인 스레드)에서 `make_mbom()` 실행, 결과 어셈블리를 화면에 표시하고 사용자 파트는 닫지 않음
+  - `PDF3D` : 현재 NX 세션(메인 스레드)에서 `make_pdf3d()` 실행, 업체별 어셈블리만 열고 닫으며 끝나면 원래 화면 복원
 
 ## 사용법
 - `NxUtil_MbomFlow_Build.bat <ITEM_ID> <REV> <PATH> <NAME>`

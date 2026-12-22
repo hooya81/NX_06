@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -8,7 +10,8 @@ namespace NxUtil_MbomFlow.Pdf3d
 {
     /// <summary>
     /// 실행 진입점
-    /// 인자 확인 → NX 설치 폴더(UGII_BASE_DIR)의 NXOpen dll 을 찾도록 설정 → Pdf3dBuilder.make_pdf3d 실행 (화면 없는 별도 NX 세션)
+    /// 인자 확인 → 실행 중인 NX 가 있으면 그 NX 에서 3D PDF 생성 (NxPipe.run_pdf3d)
+    ///          → 없으면 NXOpen dll 경로를 잡고 이 exe 안의 별도 NX 세션에서 Pdf3dBuilder.make_pdf3d 실행
     /// 실행 : NxUtil_MbomFlow.Pdf3d.exe &lt;ITEM_ID&gt; &lt;REV&gt; &lt;PATH&gt; &lt;MAINNAME&gt; &lt;WBSCODE&gt; &lt;STATUS&gt;
     /// </summary>
     internal static class Launcher
@@ -24,6 +27,13 @@ namespace NxUtil_MbomFlow.Pdf3d
                 Console.WriteLine("  STATUS : rfq 또는 po");
                 return 9;
             }
+
+            // 1) 실행 중인 NX 가 있으면 그 NX 에서 실행
+            int li_rc = run_in_running_nx(args);
+            if (li_rc >= 0) return li_rc;
+
+            // 2) 없으면 이 exe 안의 별도 NX 세션에서 실행
+            Console.WriteLine("실행 중인 NX 응답 없음 -> 별도 NX 세션(화면 없음)으로 실행합니다.");
 
             string ls_base = Environment.GetEnvironmentVariable("UGII_BASE_DIR");
             if (string.IsNullOrEmpty(ls_base))
@@ -42,6 +52,23 @@ namespace NxUtil_MbomFlow.Pdf3d
             AppDomain.CurrentDomain.AssemblyResolve += on_assembly_resolve;
 
             return run_build(args);
+        }
+
+        /// <summary>
+        /// 실행 중인 NX 들에 차례로 3D PDF 생성을 요청. 반환값 : 결과 코드, 응답한 NX 가 없으면 -1
+        /// </summary>
+        static int run_in_running_nx(string[] args)
+        {
+            foreach (Process lo_proc in Process.GetProcessesByName("ugraf"))
+            {
+                int li_rc = NxPipe.run_pdf3d(lo_proc.Id, args[0], args[1], args[2], args[3], args[4], args[5], out List<string> ll_log);
+                if (li_rc < 0) continue;   // DocWatch 가 없는 NX 는 건너뜀
+
+                Console.WriteLine($"실행 중인 NX (PID {lo_proc.Id}) 에서 3D PDF 생성");
+                foreach (string ls_line in ll_log) Console.WriteLine("  " + ls_line);
+                return li_rc;
+            }
+            return -1;
         }
 
         // NXOpen 을 쓰는 코드는 별도 메서드로 분리 (위 등록 전에 NXOpen dll 이 로드되는 것 방지)

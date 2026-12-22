@@ -22,21 +22,26 @@ namespace NxUtil_MbomFlow.Core
         const string gs_TEMPLATE = @"D:\NX_TDP\Master_3DPDF_A0.prt";   // TDP 3D PDF 템플릿 경로 (환경에 맞게 변경)
 
         static Session go_session;
-        static TextWriter go_out = Console.Out;   // 로그 출력 대상
+        static TextWriter go_out = Console.Out;   // 로그 출력 대상 (exe : 콘솔, NX 안 : 파이프 응답)
+        static bool go_close_all = true;          // true = 별도 세션 (모두 닫기), false = 실행 중인 NX (연 파트만 닫기)
 
         /// <summary>
-        /// 3D PDF 생성 (콘솔 출력). 반환값 : 0 = 모두 성공, 1 = 하나 이상 실패
+        /// 3D PDF 생성 (별도 세션용 : 콘솔 출력, 업체마다 모두 닫음). 반환값 : 0 = 모두 성공, 1 = 하나 이상 실패
         /// </summary>
         public static int make_pdf3d(string ls_id, string ls_rev, string ls_dir, string ls_main, string ls_wbs, string ls_status)
-            => make_pdf3d(ls_id, ls_rev, ls_dir, ls_main, ls_wbs, ls_status, Console.Out);
+            => make_pdf3d(ls_id, ls_rev, ls_dir, ls_main, ls_wbs, ls_status, Console.Out, true);
 
         /// <summary>
         /// 3D PDF 생성. 반환값 : 0 = 모두 성공, 1 = 하나 이상 실패
+        ///   lo_out   : 로그 출력 대상
+        ///   lo_close : true = 업체마다 모든 파트 닫기 (별도 세션), false = 자기가 연 업체별 어셈블리만 닫고 원래 화면 복원 (실행 중인 NX)
         /// </summary>
-        public static int make_pdf3d(string ls_id, string ls_rev, string ls_dir, string ls_main, string ls_wbs, string ls_status, TextWriter lo_out)
+        public static int make_pdf3d(string ls_id, string ls_rev, string ls_dir, string ls_main, string ls_wbs, string ls_status, TextWriter lo_out, bool lo_close)
         {
             go_out = lo_out;
+            go_close_all = lo_close;
             go_session = Session.GetSession();
+            BasePart lo_org_display = go_session.Parts.Display;   // 실행 중인 NX 에서 원래 보던 파트 (끝나면 복원)
 
             string ls_txt_file = Path.Combine(ls_dir, $"{ls_id}@@{ls_wbs}.txt");
             string ls_src_file = Path.Combine(ls_dir, ls_id + ".prt");
@@ -58,6 +63,7 @@ namespace NxUtil_MbomFlow.Core
                     li_result = 1;
             }
 
+            if (!go_close_all) set_display(lo_org_display);   // 사용자가 보던 화면으로 되돌림
             return li_result;
         }
 
@@ -98,10 +104,12 @@ namespace NxUtil_MbomFlow.Core
 
             go_out.WriteLine($"[{ls_company}] 품번 {ll_keep_ids.Count}개 처리 시작");
 
+            Part lo_asy = null;
             try
             {
+                close_loaded_prt(ls_asy_file);                 // 같은 파일이 이미 열려 있으면 먼저 닫음
                 File.Copy(ls_src_file, ls_asy_file, true);   // 원본 어셈블리를 업체별 파일로 복사
-                Part lo_asy = open_prt(ls_asy_file);
+                lo_asy = open_prt(ls_asy_file);
 
                 if (!lo_skip_del) del_other_comps(lo_asy, ll_keep_ids);   // 이 업체 품번이 아닌 부품 삭제
 
@@ -124,7 +132,9 @@ namespace NxUtil_MbomFlow.Core
             }
             finally
             {
-                set_close_all();   // 다음 업체를 위해 열린 파트 모두 닫기
+                // 다음 업체를 위해 닫기 : 별도 세션이면 모두, 실행 중인 NX 면 이 어셈블리만
+                if (go_close_all) set_close_all();
+                else set_close_prt(lo_asy);
             }
         }
 
@@ -194,7 +204,38 @@ namespace NxUtil_MbomFlow.Core
             throw new NotImplementedException($"3D PDF 내보내기 코드가 아직 없습니다 (템플릿 {gs_TEMPLATE}). NX 에서 TDP 게시를 저널로 기록해 save_pdf3d 에 넣어야 합니다.");
         }
 
-        // 열린 파트 모두 닫기
+        // 파트 하나만 닫기 (저장 안 함, 하위 부품은 그대로)
+        static void set_close_prt(Part lo_prt)
+        {
+            try { lo_prt?.Close(BasePart.CloseWholeTree.False, BasePart.CloseModified.CloseModified, null); }
+            catch (Exception) { go_out.WriteLine("파트 닫기 실패"); }
+        }
+
+        // 같은 경로의 파트가 이미 열려 있으면 닫기
+        static void close_loaded_prt(string ls_file)
+        {
+            foreach (BasePart lo_prt in go_session.Parts)
+            {
+                if (!string.Equals(lo_prt.FullPath, ls_file, StringComparison.OrdinalIgnoreCase)) continue;
+                set_close_prt(lo_prt as Part);
+                go_out.WriteLine($"{ls_file} 열려 있던 파트 닫음");
+                return;
+            }
+        }
+
+        // 원래 보던 파트를 다시 화면에 표시 (실행 중인 NX)
+        static void set_display(BasePart lo_prt)
+        {
+            if (lo_prt == null) return;
+            try
+            {
+                go_session.Parts.SetActiveDisplay(lo_prt, DisplayPartOption.AllowAdditional, PartDisplayPartWorkPartOption.UseLast, out PartLoadStatus lo_load);
+                lo_load.Dispose();
+            }
+            catch (Exception) { go_out.WriteLine("원래 화면 복원 실패"); }
+        }
+
+        // 열린 파트 모두 닫기 (별도 세션 전용)
         static void set_close_all()
         {
             try { go_session.Parts.CloseAll(BasePart.CloseModified.CloseModified, null); }
