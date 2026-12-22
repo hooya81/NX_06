@@ -234,15 +234,15 @@ namespace NxUtil_MbomFlow.Core
         /// </summary>
         static bool chk_file_ready(string ls_file, int li_wait_ms)
         {
-            long ld_last_size = -1;
+            long li_last_size = -1;
 
             for (int li_ms = 0; li_ms <= li_wait_ms; li_ms += 500)
             {
                 if (File.Exists(ls_file))
                 {
-                    long ld_size = new FileInfo(ls_file).Length;
-                    if (ld_size > 0 && ld_size == ld_last_size) return true;   // 0.5초 동안 크기 변화 없음 = 쓰기 완료
-                    ld_last_size = ld_size;
+                    long li_size = new FileInfo(ls_file).Length;
+                    if (li_size > 0 && li_size == li_last_size) return true;   // 0.5초 동안 크기 변화 없음 = 쓰기 완료
+                    li_last_size = li_size;
                 }
                 Thread.Sleep(500);
             }
