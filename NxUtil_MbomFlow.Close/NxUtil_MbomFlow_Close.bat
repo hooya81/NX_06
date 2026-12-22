@@ -1,4 +1,5 @@
 @echo off
+rem 실행이 끝나면 명령 창을 자동으로 닫음 (exit /b 대신 exit 사용)
 rem ============================================================
 rem  NX 종료 배치 - NxUtil_MbomFlow
 rem    NxUtil_MbomFlow_Close.bat 0 : 열린 문서를 저장하지 않고 NX 종료
@@ -10,9 +11,9 @@ rem ============================================================
 
 if "%~1"=="" (
     echo 사용법: NxUtil_MbomFlow_Close.bat 0^|1
-    exit /b 9
+    exit 9
 )
 
 rem 이 배치 파일과 같은 폴더의 NxUtil_MbomFlow.Close.exe 실행
 "%~dp0NxUtil_MbomFlow.Close.exe" %*
-exit /b %ERRORLEVEL%
+exit %ERRORLEVEL%
