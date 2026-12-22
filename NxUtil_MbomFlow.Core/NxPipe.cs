@@ -70,11 +70,11 @@ namespace NxUtil_MbomFlow.Core
         /// 실행 중인 NX 에서 업체코드별 3D PDF 생성 실행. 반환값 : 0 = 성공, 1 = 실패, -1 = NX 응답 없음
         /// ll_log : NX 쪽 실행 로그
         /// </summary>
-        public static int run_pdf3d(int li_pid, string ls_id, string ls_rev, string ls_dir, string ls_main, string ls_wbs, string ls_status, out List<string> ll_log)
+        public static int run_pdf3d(int li_pid, string ls_id, string ls_rev, string ls_dir, string ls_main, string ls_wbs, string ls_status, string ls_template, out List<string> ll_log)
         {
             ll_log = new List<string>();
 
-            List<string> ll_res = send_request(li_pid, string.Join("\t", "PDF3D", ls_id, ls_rev, ls_dir, ls_main, ls_wbs, ls_status));
+            List<string> ll_res = send_request(li_pid, string.Join("\t", "PDF3D", ls_id, ls_rev, ls_dir, ls_main, ls_wbs, ls_status, ls_template));
             if (ll_res == null || ll_res.Count == 0) return -1;   // 연결 실패
 
             // 첫 줄 = 결과 코드, 나머지 = 로그

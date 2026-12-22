@@ -12,11 +12,14 @@ namespace NxUtil_MbomFlow.Pdf3d
     /// 실행 진입점
     /// 인자 확인 → 실행 중인 NX 가 있으면 그 NX 에서 3D PDF 생성 (NxPipe.run_pdf3d)
     ///          → 없으면 NXOpen dll 경로를 잡고 이 exe 안의 별도 NX 세션에서 Pdf3dBuilder.make_pdf3d 실행
-    /// 실행 : NxUtil_MbomFlow.Pdf3d.exe &lt;ITEM_ID&gt; &lt;REV&gt; &lt;PATH&gt; &lt;MAINNAME&gt; &lt;WBSCODE&gt; &lt;STATUS&gt;
+    /// 실행 : NxUtil_MbomFlow.Pdf3d.exe &lt;ITEM_ID&gt; &lt;REV&gt; &lt;PATH&gt; &lt;MAINNAME&gt; &lt;WBSCODE&gt; &lt;STATUS&gt; [TEMPLATE]
+    ///   TEMPLATE 생략 시 exe 폴더의 Master_3DPDF_A0.prt
     /// </summary>
     internal static class Launcher
     {
         static string gs_managed_dir;   // %UGII_BASE_DIR%\NXBIN\managed
+        const string gs_TEMPLATE_NAME = "Master_3DPDF_A0.prt";   // 템플릿 인자가 없을 때 exe 폴더에서 찾을 파일 이름
+        static string gs_template;      // 3D PDF 템플릿 전체 경로
 
         static int Main(string[] args)
         {
@@ -27,6 +30,10 @@ namespace NxUtil_MbomFlow.Pdf3d
                 Console.WriteLine("  STATUS : rfq 또는 po");
                 return 9;
             }
+
+            // 템플릿 : 7번째 인자, 없으면 exe(=bat) 폴더의 기본 템플릿
+            gs_template = args.Length > 6 ? args[6] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, gs_TEMPLATE_NAME);
+            Console.WriteLine($"3D PDF 템플릿 : {gs_template}");
 
             // 1) 실행 중인 NX 가 있으면 그 NX 에서 실행
             int li_rc = run_in_running_nx(args);
@@ -61,7 +68,7 @@ namespace NxUtil_MbomFlow.Pdf3d
         {
             foreach (Process lo_proc in Process.GetProcessesByName("ugraf"))
             {
-                int li_rc = NxPipe.run_pdf3d(lo_proc.Id, args[0], args[1], args[2], args[3], args[4], args[5], out List<string> ll_log);
+                int li_rc = NxPipe.run_pdf3d(lo_proc.Id, args[0], args[1], args[2], args[3], args[4], args[5], gs_template, out List<string> ll_log);
                 if (li_rc < 0) continue;   // DocWatch 가 없는 NX 는 건너뜀
 
                 Console.WriteLine($"실행 중인 NX (PID {lo_proc.Id}) 에서 3D PDF 생성");
@@ -73,7 +80,7 @@ namespace NxUtil_MbomFlow.Pdf3d
 
         // NXOpen 을 쓰는 코드는 별도 메서드로 분리 (위 등록 전에 NXOpen dll 이 로드되는 것 방지)
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static int run_build(string[] args) => Pdf3dBuilder.make_pdf3d(args[0], args[1], args[2], args[3], args[4], args[5]);
+        static int run_build(string[] args) => Pdf3dBuilder.make_pdf3d(args[0], args[1], args[2], args[3], args[4], args[5], gs_template);
 
         // 못 찾은 dll 을 NXBIN\managed 에서 찾아 로드
         static Assembly on_assembly_resolve(object lo_sender, ResolveEventArgs lo_e)

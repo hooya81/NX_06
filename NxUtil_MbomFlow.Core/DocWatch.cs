@@ -163,10 +163,10 @@ namespace NxUtil_MbomFlow.Core
         /// </summary>
         static List<string> run_pdf3d(string[] ll_args)
         {
-            if (ll_args.Length < 7) return new List<string> { "9", "PDF3D 인자 오류 (ITEM_ID, REV, PATH, MAINNAME, WBSCODE, STATUS 필요)" };
+            if (ll_args.Length < 8) return new List<string> { "9", "PDF3D 인자 오류 (ITEM_ID, REV, PATH, MAINNAME, WBSCODE, STATUS, TEMPLATE 필요)" };
 
             StringWriter lo_log = new StringWriter();
-            int li_rc = Pdf3dBuilder.make_pdf3d(ll_args[1], ll_args[2], ll_args[3], ll_args[4], ll_args[5], ll_args[6], lo_log, false);
+            int li_rc = Pdf3dBuilder.make_pdf3d(ll_args[1], ll_args[2], ll_args[3], ll_args[4], ll_args[5], ll_args[6], ll_args[7], lo_log, false);
 
             List<string> ll_res = new List<string> { li_rc.ToString() };
             ll_res.AddRange(lo_log.ToString().Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries));

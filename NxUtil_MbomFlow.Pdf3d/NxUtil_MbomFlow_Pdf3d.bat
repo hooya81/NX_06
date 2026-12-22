@@ -7,6 +7,7 @@ rem  읽는 파일 : <PATH>\<ITEM_ID>@@<WBSCODE>.txt  (한 줄 = 품번 업체코드)
 rem  원본 어셈블리 : <PATH>\<ITEM_ID>.prt
 rem  결과 PDF : <PATH>\<MAINNAME>-<STATUS>-<WBSCODE><업체코드>.pdf
 rem  STATUS : rfq 또는 po
+rem  3D PDF 템플릿 : 이 bat 파일과 같은 폴더의 Master_3DPDF_A0.prt
 rem ============================================================
 
 if "%~6"=="" (
@@ -20,5 +21,8 @@ if "%UGII_BASE_DIR%"=="" (
 )
 
 rem 실행 중인 NX(Core dll 설치)가 있으면 그 NX 에서 생성, 없으면 화면 없는 별도 NX 세션으로 생성
-"%~dp0NxUtil_MbomFlow.Pdf3d.exe" "%~1" "%~2" "%~3" "%~4" "%~5" "%~6"
+rem 3D PDF 템플릿 경로 (bat 파일이 있는 폴더)
+set TEMPLATE=%~dp0Master_3DPDF_A0.prt
+
+"%~dp0NxUtil_MbomFlow.Pdf3d.exe" "%~1" "%~2" "%~3" "%~4" "%~5" "%~6" "%TEMPLATE%"
 exit /b %ERRORLEVEL%

@@ -20,7 +20,6 @@ namespace NxUtil_MbomFlow.Core
     public static class Pdf3dBuilder
     {
         // ---------------- 설정값 ----------------
-        const string gs_TEMPLATE = @"C:\temp\temp3dpdf.prt";   // TDP 3D PDF 템플릿 (저널 기록 값, 환경에 맞게 변경)
         const string gs_VIEWPORT_LABEL = "Viewport1";            // 템플릿 안의 뷰포트 이름
         const string gs_VIEWPORT_VIEW = "Back";                  // 그 뷰포트에 보여 줄 모델 뷰
         const int gi_PDF_WAIT_MS = 10000;                         // PDF 파일 생성 최대 대기 시간(ms)
@@ -28,22 +27,28 @@ namespace NxUtil_MbomFlow.Core
         static Session go_session;
         static TextWriter go_out = Console.Out;   // 로그 출력 대상 (exe : 콘솔, NX 안 : 파이프 응답)
         static bool go_close_all = true;          // true = 별도 세션 (모두 닫기), false = 실행 중인 NX (연 파트만 닫기)
+        static string gs_template = "";           // TDP 3D PDF 템플릿 경로 (호출하는 쪽에서 넘김, 보통 bat 폴더)
 
         /// <summary>
         /// 3D PDF 생성 (별도 세션용 : 콘솔 출력, 업체마다 모두 닫음). 반환값 : 0 = 모두 성공, 1 = 하나 이상 실패
         /// </summary>
-        public static int make_pdf3d(string ls_id, string ls_rev, string ls_dir, string ls_main, string ls_wbs, string ls_status)
-            => make_pdf3d(ls_id, ls_rev, ls_dir, ls_main, ls_wbs, ls_status, Console.Out, true);
+        public static int make_pdf3d(string ls_id, string ls_rev, string ls_dir, string ls_main, string ls_wbs, string ls_status, string ls_template)
+            => make_pdf3d(ls_id, ls_rev, ls_dir, ls_main, ls_wbs, ls_status, ls_template, Console.Out, true);
 
         /// <summary>
         /// 3D PDF 생성. 반환값 : 0 = 모두 성공, 1 = 하나 이상 실패
+        ///   ls_template : TDP 3D PDF 템플릿(.prt) 경로
         ///   lo_out   : 로그 출력 대상
         ///   lo_close : true = 업체마다 모든 파트 닫기 (별도 세션), false = 자기가 연 업체별 어셈블리만 닫고 원래 화면 복원 (실행 중인 NX)
         /// </summary>
-        public static int make_pdf3d(string ls_id, string ls_rev, string ls_dir, string ls_main, string ls_wbs, string ls_status, TextWriter lo_out, bool lo_close)
+        public static int make_pdf3d(string ls_id, string ls_rev, string ls_dir, string ls_main, string ls_wbs, string ls_status, string ls_template, TextWriter lo_out, bool lo_close)
         {
             go_out = lo_out;
             go_close_all = lo_close;
+            gs_template = ls_template;
+
+            if (!File.Exists(gs_template)) { go_out.WriteLine($"3D PDF 템플릿이 없습니다 : {gs_template}"); return 1; }
+
             go_session = Session.GetSession();
             BasePart lo_org_display = go_session.Parts.Display;   // 실행 중인 NX 에서 원래 보던 파트 (끝나면 복원)
 
@@ -199,7 +204,7 @@ namespace NxUtil_MbomFlow.Core
 
         /// <summary>
         /// 3D PDF 내보내기 (NX 기술 데이터 패키지(TDP) 게시, 저널 기록 코드 기준)
-        ///   템플릿 : gs_TEMPLATE,  뷰포트 : gs_VIEWPORT_LABEL 에 gs_VIEWPORT_VIEW 뷰 표시,  모든 모델 뷰 포함
+        ///   템플릿 : gs_template,  뷰포트 : gs_VIEWPORT_LABEL 에 gs_VIEWPORT_VIEW 뷰 표시,  모든 모델 뷰 포함
         /// </summary>
         static void save_pdf3d(Part lo_asy, string ls_pdf_file)
         {
@@ -211,7 +216,7 @@ namespace NxUtil_MbomFlow.Core
                 lo_pub.ViewSelection = NXOpen.TDP.PublisherBuilder.ViewSelectionType.AllViews;   // 모든 모델 뷰 포함
                 lo_pub.AttachSvg = true;
                 lo_pub.OutputFilename = ls_pdf_file;   // 결과 PDF 경로
-                lo_pub.SetWorkTemplateFile(gs_TEMPLATE);   // 3D PDF 템플릿
+                lo_pub.SetWorkTemplateFile(gs_template);   // 3D PDF 템플릿
 
                 // 템플릿 뷰포트에 보여 줄 뷰 지정 (뷰포트 이름이 템플릿에 없으면 false)
                 if (!lo_pub.SetViewportViewValueOfViewportLabel(gs_VIEWPORT_LABEL, gs_VIEWPORT_VIEW))
