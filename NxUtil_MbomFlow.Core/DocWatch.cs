@@ -40,9 +40,9 @@ namespace NxUtil_MbomFlow.Core
                 IntPtr lo_handle = go_ui.Handle;   // 핸들을 지금(메인 스레드) 만들어 둠
 
                 // 파트 열기/생성/닫기 이벤트 등록 (NX 메인 스레드에서 호출됨)
-                go_session.Parts.AddPartOpenedHandler(new PartCollection.OpenedHandler(on_part_opened));
-                go_session.Parts.AddPartCreatedHandler(new PartCollection.CreatedHandler(on_part_created));
-                go_session.Parts.AddPartClosedHandler(new PartCollection.ClosedHandler(on_part_closed));
+                go_session.Parts.AddPartOpenedHandler(new PartCollection.OpenedHandler(on_prt_opened));
+                go_session.Parts.AddPartCreatedHandler(new PartCollection.CreatedHandler(on_prt_created));
+                go_session.Parts.AddPartClosedHandler(new PartCollection.ClosedHandler(on_prt_closed));
 
                 set_docs(null);   // 시작 시점 목록
 
@@ -57,9 +57,9 @@ namespace NxUtil_MbomFlow.Core
             return 0;
         }
 
-        static void on_part_opened(BasePart lo_part) => set_docs(null);
-        static void on_part_created(BasePart lo_part) => set_docs(null);
-        static void on_part_closed(BasePart lo_part) => set_docs(lo_part);   // 닫히는 파트는 목록에서 제외
+        static void on_prt_opened(BasePart lo_prt) => set_docs(null);
+        static void on_prt_created(BasePart lo_prt) => set_docs(null);
+        static void on_prt_closed(BasePart lo_prt) => set_docs(lo_prt);   // 닫히는 파트는 목록에서 제외
 
         /// <summary>
         /// 현재 열린 파트 목록을 메모리에 갱신 (lo_skip : 제외할 파트)
@@ -70,10 +70,10 @@ namespace NxUtil_MbomFlow.Core
             {
                 List<string> ll_paths = new List<string>();
 
-                foreach (BasePart lo_part in go_session.Parts)
+                foreach (BasePart lo_prt in go_session.Parts)
                 {
-                    if (lo_skip != null && lo_part.Tag == lo_skip.Tag) continue;   // 닫히는 중인 파트 제외
-                    ll_paths.Add(lo_part.FullPath);
+                    if (lo_skip != null && lo_prt.Tag == lo_skip.Tag) continue;   // 닫히는 중인 파트 제외
+                    ll_paths.Add(lo_prt.FullPath);
                 }
 
                 gl_docs = ll_paths;   // 목록을 통째로 교체 (읽는 쪽과 충돌 없음)
