@@ -19,7 +19,9 @@ namespace NxUtil_MbomFlow.Core
     public static class Pdf3dBuilder
     {
         // ---------------- 설정값 ----------------
-        const string gs_TEMPLATE = @"D:\NX_TDP\Master_3DPDF_A0.prt";   // TDP 3D PDF 템플릿 경로 (환경에 맞게 변경)
+        const string gs_TEMPLATE = @"C:\temp\temp3dpdf.prt";   // TDP 3D PDF 템플릿 (저널 기록 값, 환경에 맞게 변경)
+        const string gs_VIEWPORT_LABEL = "Viewport1";            // 템플릿 안의 뷰포트 이름
+        const string gs_VIEWPORT_VIEW = "Back";                  // 그 뷰포트에 보여 줄 모델 뷰
 
         static Session go_session;
         static TextWriter go_out = Console.Out;   // 로그 출력 대상 (exe : 콘솔, NX 안 : 파이프 응답)
@@ -194,14 +196,34 @@ namespace NxUtil_MbomFlow.Core
         }
 
         /// <summary>
-        /// 3D PDF 내보내기 (NX 기술 데이터 패키지(TDP) 게시, 템플릿 : gs_TEMPLATE)
-        /// ※ NX 2606 의 TDP 게시 API(NXOpen.TDP.PublisherBuilder) 사용법을 확인하지 못해 비워 둠
-        ///   NX 에서 저널 기록을 켜고 [기술 데이터 패키지 게시 → 3D PDF] 를 한 번 실행한 뒤,
-        ///   기록된 PublisherBuilder 코드를 여기로 옮기면 됨 (출력 파일 = ls_pdf_file, 템플릿 = gs_TEMPLATE)
+        /// 3D PDF 내보내기 (NX 기술 데이터 패키지(TDP) 게시, 저널 기록 코드 기준)
+        ///   템플릿 : gs_TEMPLATE,  뷰포트 : gs_VIEWPORT_LABEL 에 gs_VIEWPORT_VIEW 뷰 표시,  모든 모델 뷰 포함
         /// </summary>
         static void save_pdf3d(Part lo_asy, string ls_pdf_file)
         {
-            throw new NotImplementedException($"3D PDF 내보내기 코드가 아직 없습니다 (템플릿 {gs_TEMPLATE}). NX 에서 TDP 게시를 저널로 기록해 save_pdf3d 에 넣어야 합니다.");
+            NXOpen.TDP.Manager lo_tdp = NXOpen.TDP.Manager.GetManager(go_session);
+            NXOpen.TDP.PublisherBuilder lo_pub = lo_tdp.CreateTdpPublisherBuilder(lo_asy);
+
+            try
+            {
+                lo_pub.ViewSelection = NXOpen.TDP.PublisherBuilder.ViewSelectionType.AllViews;   // 모든 모델 뷰 포함
+                lo_pub.AttachSvg = true;
+                lo_pub.OutputFilename = ls_pdf_file;   // 결과 PDF 경로
+                lo_pub.SetWorkTemplateFile(gs_TEMPLATE);   // 3D PDF 템플릿
+
+                // 템플릿 뷰포트에 보여 줄 뷰 지정 (뷰포트 이름이 템플릿에 없으면 false)
+                if (!lo_pub.SetViewportViewValueOfViewportLabel(gs_VIEWPORT_LABEL, gs_VIEWPORT_VIEW))
+                    go_out.WriteLine($"템플릿에 뷰포트 {gs_VIEWPORT_LABEL} 가 없습니다 (기본 뷰로 생성)");
+
+                NXOpen.TDP.PublisherBuilder.PublishResult lo_result = lo_pub.Publish();
+                go_out.WriteLine($"TDP 게시 결과 : {lo_result}");
+            }
+            finally
+            {
+                lo_pub.Destroy();
+            }
+
+            if (!File.Exists(ls_pdf_file)) throw new Exception($"3D PDF 파일이 만들어지지 않았습니다 : {ls_pdf_file}");
         }
 
         // 파트 하나만 닫기 (저장 안 함, 하위 부품은 그대로)

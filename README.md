@@ -54,8 +54,7 @@ company_code_3dpdf_create.py 의 NX 버전입니다.
 - 결과 PDF : `<PATH>\<MAINNAME>-<STATUS>-<WBSCODE><업체코드>.pdf`
 - txt 에 유닛 품번(ITEM_ID) 한 줄만 있으면 부품 삭제 없이 3D PDF 생성
 
-### 남은 작업
-- `Pdf3dBuilder.save_pdf3d()` : NX 기술 데이터 패키지(TDP) 게시 코드가 아직 비어 있음 (실행 시 오류로 표시됨)
-  - NX 에서 저널 기록 → [기술 데이터 패키지 게시 → 3D PDF] 실행 → 기록된 `PublisherBuilder` 코드를 이 함수에 옮기기
-  - TDP 게시는 별도 NX 라이선스가 필요할 수 있음
-- `gs_TEMPLATE` : 3D PDF 템플릿 경로 (Solid Edge 의 Master_3DPDF_A0.dft 에 해당하는 NX TDP 템플릿)
+### 3D PDF 설정 (Pdf3dBuilder 상단 상수)
+- `gs_TEMPLATE` : TDP 3D PDF 템플릿 (현재 `C:\temp\temp3dpdf.prt`, 저널 기록 값)
+- `gs_VIEWPORT_LABEL` / `gs_VIEWPORT_VIEW` : 템플릿 뷰포트 이름과 표시할 모델 뷰 (현재 `Viewport1` / `Back`)
+- TDP 게시는 NX 라이선스 `nx_tdp` 필요
