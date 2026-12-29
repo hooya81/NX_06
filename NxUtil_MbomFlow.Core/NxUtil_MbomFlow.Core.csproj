@@ -15,9 +15,12 @@
     <Reference Include="System.Drawing" />
   </ItemGroup>
 
-  <!-- Pdf3dBuilder : PNG -> PDF (NuGet, MIT 라이선스) -->
+  <!-- Pdf3dBuilder : PNG -> PDF (PdfSharp 1.50.5147, MIT 라이선스) : 저장소 lib 폴더의 dll 직접 참조 (NuGet 불필요) -->
   <ItemGroup>
-    <PackageReference Include="PdfSharp" Version="1.50.5147" />
+    <Reference Include="PdfSharp">
+      <HintPath>..\lib\PdfSharp\PdfSharp.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
   </ItemGroup>
 
   <!-- NX Open 참조 : 환경변수 UGII_BASE_DIR 기준 (NX 설치 폴더) -->
