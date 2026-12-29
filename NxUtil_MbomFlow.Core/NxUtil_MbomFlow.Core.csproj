@@ -9,15 +9,20 @@
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
 
-  <!-- DocWatch : NX 메인 스레드 전달용 (Control.Invoke) -->
+  <!-- DocWatch : NX 메인 스레드 전달용 (Control.Invoke), Pdf3dBuilder : A0 PNG 만들기 (System.Drawing) -->
   <ItemGroup>
     <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
   </ItemGroup>
 
   <!-- NX Open 참조 : 환경변수 UGII_BASE_DIR 기준 (NX 설치 폴더) -->
   <ItemGroup>
     <Reference Include="NXOpen">
       <HintPath>$(UGII_BASE_DIR)\NXBIN\managed\NXOpen.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="NXOpen.UF">
+      <HintPath>$(UGII_BASE_DIR)\NXBIN\managed\NXOpen.UF.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="NXOpen.Utilities">

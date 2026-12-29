@@ -6,6 +6,8 @@ using System.Text;
 using System.Threading;
 using NXOpen;
 using NXOpen.Assemblies;
+using NXOpen.UF;
+using SD = System.Drawing;   // NXOpen 이름과 겹치지 않도록 별칭 사용
 
 namespace NxUtil_MbomFlow.Core
 {
@@ -24,6 +26,9 @@ namespace NxUtil_MbomFlow.Core
         const string gs_VIEWPORT_VIEW = "Back";                  // 그 뷰포트에 보여 줄 모델 뷰
         const int gi_PDF_WAIT_MS = 10000;                         // PDF 파일 생성 최대 대기 시간(ms)
         const string gs_TDP_LICENSE = "nx_tdp";                   // TDP(3D PDF 게시) 라이선스 기능 이름
+        const int gi_A0_DPI = 150;                                // A0 PNG 해상도(dpi) : 150 dpi = 7022 x 4967 px
+        const double gd_A0_LONG_MM = 1189.0, gd_A0_SHORT_MM = 841.0;  // A0 용지 크기(mm)
+        const double gd_A0_MARGIN = 0.05;                         // A0 안쪽 여백 (용지 긴 변의 5%)
 
         static Session go_session;
         static TextWriter go_out = Console.Out;   // 로그 출력 대상 (exe : 콘솔, NX 안 : 파이프 응답)
@@ -330,6 +335,76 @@ namespace NxUtil_MbomFlow.Core
         {
             try { go_session.LicenseManager.Release(gs_TDP_LICENSE, null); }
             catch (Exception) { }
+        }
+
+        /// <summary>
+        /// 파트를 화면에 맞춤(Fit) → 현재 화면을 PNG 로 내보냄 → A0 크기(가로) PNG 로 만들어 as_png_file 에 저장. 성공하면 true
+        ///   ※ 화면 캡처라 NX 화면이 있어야 함 (실행 중인 NX 에서 호출). 별도 세션(배치)에서는 false
+        /// </summary>
+        public static bool save_fit_png_a0(Part ao_prt, string as_png_file)
+        {
+            if (go_session == null) go_session = Session.GetSession();
+
+            if (go_session.IsBatch)
+            {
+                go_out.WriteLine("화면이 없는 배치 모드라 PNG 를 만들 수 없습니다 (실행 중인 NX 에서 호출하세요)");
+                return false;
+            }
+
+            string ls_tmp_file = Path.ChangeExtension(as_png_file, ".screen.png");   // 화면 캡처 임시 파일
+
+            try
+            {
+                // 1) 파트를 화면에 띄우고 Fit
+                if (go_session.Parts.Display != ao_prt) set_display(ao_prt);
+                ao_prt.ModelingViews.WorkView.Fit();
+
+                // 2) 현재 화면을 PNG 로 내보내기 (흰 배경)
+                if (File.Exists(ls_tmp_file)) File.Delete(ls_tmp_file);
+                UFSession.GetUFSession().Disp.CreateImage(ls_tmp_file, UFDisp.ImageFormat.Png, UFDisp.BackgroundColor.White);
+
+                // 3) A0 크기 PNG 로 만들기
+                make_a0_png(ls_tmp_file, as_png_file);
+                go_out.WriteLine($"A0 PNG 생성 완료 {as_png_file}");
+                return true;
+            }
+            catch (Exception lo_ex)
+            {
+                go_out.WriteLine($"A0 PNG 생성 실패: {lo_ex.Message}");
+                return false;
+            }
+            finally
+            {
+                try { if (File.Exists(ls_tmp_file)) File.Delete(ls_tmp_file); } catch (Exception) { }   // 임시 파일 삭제
+            }
+        }
+
+        /// <summary>
+        /// 이미지를 A0 가로 크기(gi_A0_DPI 기준) 흰 바탕 가운데에, 비율을 유지한 채 여백 안에 꽉 차게 배치해서 PNG 로 저장
+        /// </summary>
+        static void make_a0_png(string as_src_file, string as_dst_file)
+        {
+            int li_w = (int)Math.Round(gd_A0_LONG_MM / 25.4 * gi_A0_DPI);    // 가로(px)
+            int li_h = (int)Math.Round(gd_A0_SHORT_MM / 25.4 * gi_A0_DPI);   // 세로(px)
+            int li_margin = (int)Math.Round(li_w * gd_A0_MARGIN);
+
+            using (SD.Image lo_src = SD.Image.FromFile(as_src_file))
+            using (SD.Bitmap lo_dst = new SD.Bitmap(li_w, li_h))
+            using (SD.Graphics lo_g = SD.Graphics.FromImage(lo_dst))
+            {
+                lo_dst.SetResolution(gi_A0_DPI, gi_A0_DPI);   // 인쇄 시 A0 로 나오도록 dpi 정보 기록
+                lo_g.Clear(SD.Color.White);
+                lo_g.InterpolationMode = SD.Drawing2D.InterpolationMode.HighQualityBicubic;
+                lo_g.SmoothingMode = SD.Drawing2D.SmoothingMode.HighQuality;
+
+                // 여백 안에 비율 유지해서 최대 크기로
+                double ld_scale = Math.Min((double)(li_w - 2 * li_margin) / lo_src.Width, (double)(li_h - 2 * li_margin) / lo_src.Height);
+                int li_draw_w = (int)(lo_src.Width * ld_scale), li_draw_h = (int)(lo_src.Height * ld_scale);
+                lo_g.DrawImage(lo_src, (li_w - li_draw_w) / 2, (li_h - li_draw_h) / 2, li_draw_w, li_draw_h);
+
+                if (File.Exists(as_dst_file)) File.Delete(as_dst_file);
+                lo_dst.Save(as_dst_file, SD.Imaging.ImageFormat.Png);
+            }
         }
 
         // 열린 파트 모두 닫기 (별도 세션 전용)
