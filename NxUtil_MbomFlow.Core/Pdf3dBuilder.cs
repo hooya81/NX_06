@@ -23,6 +23,7 @@ namespace NxUtil_MbomFlow.Core
         const string gs_VIEWPORT_LABEL = "Viewport1";            // 템플릿 안의 뷰포트 이름
         const string gs_VIEWPORT_VIEW = "Back";                  // 그 뷰포트에 보여 줄 모델 뷰
         const int gi_PDF_WAIT_MS = 10000;                         // PDF 파일 생성 최대 대기 시간(ms)
+        const string gs_TDP_LICENSE = "nx_tdp";                   // TDP(3D PDF 게시) 라이선스 기능 이름
 
         static Session go_session;
         static TextWriter go_out = Console.Out;   // 로그 출력 대상 (exe : 콘솔, NX 안 : 파이프 응답)
@@ -50,6 +51,25 @@ namespace NxUtil_MbomFlow.Core
             if (!File.Exists(gs_template)) { go_out.WriteLine($"3D PDF 템플릿이 없습니다 : {gs_template}"); return 1; }
 
             go_session = Session.GetSession();
+
+            // TDP 라이선스를 먼저 잡아 봄 (없으면 복사·삭제 전에 바로 종료)
+            if (!chk_tdp_license()) return 1;
+
+            try
+            {
+                return make_all_company_pdf(as_id, as_dir, as_main, as_wbs, as_status);
+            }
+            finally
+            {
+                set_release_tdp_license();   // 작업이 끝나면 라이선스 반납
+            }
+        }
+
+        /// <summary>
+        /// 업체코드별로 3D PDF 생성 (라이선스 확인 후 호출). 반환값 : 0 = 모두 성공, 1 = 하나 이상 실패
+        /// </summary>
+        static int make_all_company_pdf(string as_id, string as_dir, string as_main, string as_wbs, string as_status)
+        {
             BasePart lo_org_display = go_session.Parts.Display;   // 실행 중인 NX 에서 원래 보던 파트 (끝나면 복원)
 
             string ls_txt_file = Path.Combine(as_dir, $"{as_id}@@{as_wbs}.txt");
@@ -284,6 +304,32 @@ namespace NxUtil_MbomFlow.Core
                 lo_load.Dispose();
             }
             catch (Exception) { go_out.WriteLine("원래 화면 복원 실패"); }
+        }
+
+        /// <summary>
+        /// TDP 라이선스 확인 : 라이선스를 예약해 보고, 잡히면 true (작업 끝까지 잡아 둠)
+        /// ※ NXOpen LicenseManager.Reserve 사용 — NX 2606 API 이름은 문서로 확인 못 함, 빌드 오류 시 알려주세요
+        /// </summary>
+        static bool chk_tdp_license()
+        {
+            try
+            {
+                go_session.LicenseManager.Reserve(gs_TDP_LICENSE, null);
+                go_out.WriteLine($"TDP 라이선스({gs_TDP_LICENSE}) 확인됨");
+                return true;
+            }
+            catch (Exception lo_ex)
+            {
+                go_out.WriteLine($"TDP 라이선스({gs_TDP_LICENSE})가 없거나 모두 사용 중입니다 : {lo_ex.Message}");
+                return false;
+            }
+        }
+
+        // TDP 라이선스 반납
+        static void set_release_tdp_license()
+        {
+            try { go_session.LicenseManager.Release(gs_TDP_LICENSE, null); }
+            catch (Exception) { }
         }
 
         // 열린 파트 모두 닫기 (별도 세션 전용)

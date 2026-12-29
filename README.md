@@ -58,4 +58,4 @@ company_code_3dpdf_create.py 의 NX 버전입니다.
 ### 3D PDF 설정
 - 템플릿 : `NxUtil_MbomFlow_Pdf3d.bat` 과 같은 폴더의 `Master_3DPDF_A0.prt` (bat 의 `TEMPLATE` 변수, exe 7번째 인자로 전달)
 - `gs_VIEWPORT_LABEL` / `gs_VIEWPORT_VIEW` : 템플릿 뷰포트 이름과 표시할 모델 뷰 (현재 `Viewport1` / `Back`)
-- TDP 게시는 NX 라이선스 `nx_tdp` 필요
+- TDP 게시는 NX 라이선스 `nx_tdp` 필요 — 시작할 때 라이선스를 먼저 잡아 보고, 없으면 복사·삭제 전에 종료(종료 코드 1)
