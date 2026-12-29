@@ -8,6 +8,8 @@ using NXOpen;
 using NXOpen.Assemblies;
 using NXOpen.UF;
 using SD = System.Drawing;   // NXOpen 이름과 겹치지 않도록 별칭 사용
+using PdfSharp.Drawing;      // PNG -> PDF (NuGet : PdfSharp)
+using PdfSharp.Pdf;
 
 namespace NxUtil_MbomFlow.Core
 {
@@ -404,6 +406,44 @@ namespace NxUtil_MbomFlow.Core
 
                 if (File.Exists(as_dst_file)) File.Delete(as_dst_file);
                 lo_dst.Save(as_dst_file, SD.Imaging.ImageFormat.Png);
+            }
+        }
+
+        /// <summary>
+        /// PNG 를 A0 가로(1189 x 841 mm) 한 장짜리 PDF 로 저장. 성공하면 true
+        ///   이미지는 비율을 유지한 채 페이지에 꽉 차게, 가운데 배치 (save_fit_png_a0 로 만든 PNG 는 이미 A0 비율이라 꽉 참)
+        /// </summary>
+        public static bool save_png_pdf_a0(string as_png_file, string as_pdf_file)
+        {
+            try
+            {
+                using (PdfDocument lo_doc = new PdfDocument())
+                {
+                    // A0 가로 페이지
+                    PdfPage lo_page = lo_doc.AddPage();
+                    lo_page.Width = XUnit.FromMillimeter(gd_A0_LONG_MM);
+                    lo_page.Height = XUnit.FromMillimeter(gd_A0_SHORT_MM);
+
+                    using (XGraphics lo_g = XGraphics.FromPdfPage(lo_page))
+                    using (XImage lo_img = XImage.FromFile(as_png_file))
+                    {
+                        // 비율 유지해서 페이지에 꽉 차게
+                        double ld_scale = Math.Min(lo_page.Width.Point / lo_img.PointWidth, lo_page.Height.Point / lo_img.PointHeight);
+                        double ld_w = lo_img.PointWidth * ld_scale, ld_h = lo_img.PointHeight * ld_scale;
+                        lo_g.DrawImage(lo_img, (lo_page.Width.Point - ld_w) / 2, (lo_page.Height.Point - ld_h) / 2, ld_w, ld_h);
+                    }
+
+                    if (File.Exists(as_pdf_file)) File.Delete(as_pdf_file);
+                    lo_doc.Save(as_pdf_file);
+                }
+
+                go_out.WriteLine($"A0 PDF 생성 완료 {as_pdf_file}");
+                return true;
+            }
+            catch (Exception lo_ex)
+            {
+                go_out.WriteLine($"A0 PDF 생성 실패: {lo_ex.Message}");
+                return false;
             }
         }
 
