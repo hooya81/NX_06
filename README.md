@@ -15,7 +15,7 @@
 
 ## NxUtil_MbomFlow.Core.dll 함수
 - `MbomBuilder.make_mbom(ITEM_ID, REV, PATH, NAME)` : `<PATH>\<ITEM_ID>.txt` 를 읽어 `<PATH>\<ITEM_ID>.prt` 생성 (0 = 성공, 1 = 실패)
-  - txt 한 줄 : `prt 경로 [TAB] (사용 안 함) [TAB] NX 행렬 16개(mm)` — 0~2 X축, 4~6 Y축, 8~10 Z축, 위치 12~14 (또는 3·7·11)
+  - txt 한 줄 : `prt 경로 [TAB] (사용 안 함) [TAB] 4x4 행렬 16개` — 0~2 X축, 4~6 Y축, 8~10 Z축, 원점 12~14 (또는 3·7·11). 원점은 m 단위로 보고 ×1000 (`gd_UNIT_SCALE`)
 - `NxPipe.run_mbom(pid, ITEM_ID, REV, PATH, NAME, out log)` : 실행 중인 NX 에 MBOM 생성 요청 (0 = 성공, 1 = 실패, -1 = NX 응답 없음)
 - `NxPipe.run_pdf3d(pid, ITEM_ID, REV, PATH, MAINNAME, WBSCODE, STATUS, out log)` : 실행 중인 NX 에 3D PDF 생성 요청 (0 = 성공, 1 = 실패, -1 = NX 응답 없음)
 - `DocCount.get_doc_count(pid)` : NX 에 파이프로 물어봐 열린 문서 수 반환 (2초 안에 응답 없으면 -1)

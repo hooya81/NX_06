@@ -14,11 +14,12 @@ namespace NxUtil_MbomFlow.Core
     ///   호출한 프로세스의 NX 세션에서 동작 (exe 에서 부르면 화면 없는 별도 세션, NX 안에서 부르면 현재 세션)
     ///   읽는 파일 : &lt;PATH&gt;\&lt;ITEM_ID&gt;.txt
     ///   저장 파일 : &lt;PATH&gt;\&lt;ITEM_ID&gt;.prt
-    /// txt 한 줄 형식 : prt 경로 [TAB] (사용 안 함) [TAB] NX 행렬 16개(공백 구분, mm)
+    /// txt 한 줄 형식 : prt 경로 [TAB] (사용 안 함) [TAB] 4x4 행렬 16개(공백 구분, 원점은 m 단위)
     /// </summary>
     public static class MbomBuilder
     {
         // ---------------- 설정값 ----------------
+        const double gd_UNIT_SCALE = 1000.0;          // txt 원점 값 배율 (txt 가 m 단위 -> NX mm). txt 가 mm 로 바뀌면 1.0
         const string gs_REF_SET = "Entire Part";      // 부품 삽입 시 참조 세트
         const string gs_ATTR_ID = "DB_PART_NO";       // 속성 : 품번
         const string gs_ATTR_REV = "DB_PART_REV";     // 속성 : 리비전
@@ -209,7 +210,7 @@ namespace NxUtil_MbomFlow.Core
         }
 
         /// <summary>
-        /// NX 4x4 행렬(16개, mm) -> NX 위치점 + 방향행렬 (변환 없이 그대로 사용)
+        /// 4x4 행렬(16개) -> NX 위치점 + 방향행렬 (원점만 gd_UNIT_SCALE 배율 적용, 방향은 그대로)
         ///   0~2 : X축 (Xx Xy Xz),  4~6 : Y축 (Yx Yy Yz),  8~10 : Z축 (Zx Zy Zz)
         ///   위치 : 12,13,14번 (마지막 행)  또는  3,7,11번 (마지막 열) — 값이 있는 쪽을 자동 선택
         /// </summary>
@@ -220,8 +221,8 @@ namespace NxUtil_MbomFlow.Core
 
             // 위치점 : 마지막 행에 값이 없고 마지막 열에 있으면 마지막 열 사용
             ao_pt = (ld_row_t < 1e-12 && ld_col_t > 1e-12)
-                ? new Point3d(al_m[3], al_m[7], al_m[11])
-                : new Point3d(al_m[12], al_m[13], al_m[14]);
+                ? new Point3d(al_m[3] * gd_UNIT_SCALE, al_m[7] * gd_UNIT_SCALE, al_m[11] * gd_UNIT_SCALE)
+                : new Point3d(al_m[12] * gd_UNIT_SCALE, al_m[13] * gd_UNIT_SCALE, al_m[14] * gd_UNIT_SCALE);
 
             // 방향행렬 : 각 행 = 부품의 X, Y, Z 축 방향
             ao_mx = new Matrix3x3
