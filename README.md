@@ -3,6 +3,8 @@
 행렬 정보(txt)로 NX MBOM(어셈블리)을 만들고, 마지막에 NX 를 종료하는 흐름의 도구 모음입니다.
 솔루션 : `NxUtil_MbomFlow.sln` (프로젝트 4개)
 
+![파일 관계 workflow](docs/NxUtil_MbomFlow_workflow.png)
+
 ## 프로젝트 구성
 | 프로젝트 | 종류 | 내용 |
 |---|---|---|
