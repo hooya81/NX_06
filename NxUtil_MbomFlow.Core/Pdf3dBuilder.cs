@@ -155,7 +155,9 @@ namespace NxUtil_MbomFlow.Core
                 }
 
                 go_out.WriteLine($"3D PDF 생성 중 {ls_pdf_file}");
-                save_pdf3d(lo_asy, ls_pdf_file);
+                BgBackup lo_old_bg = set_bg_white(lo_asy);   // 3D 뷰 배경 흰색 (원래 값은 보관)
+                try { save_pdf3d(lo_asy, ls_pdf_file); }
+                finally { set_bg_restore(lo_asy, lo_old_bg); }   // 원래 배경으로 복원
                 go_out.WriteLine("3D PDF 생성 완료");
                 return 0;
             }
@@ -225,6 +227,65 @@ namespace NxUtil_MbomFlow.Core
         {
             Part lo_prt = ao_comp.Prototype as Part;
             return lo_prt != null ? Path.GetFileNameWithoutExtension(lo_prt.FullPath) : ao_comp.DisplayName;
+        }
+
+        // 배경 원래 값 (복원용)
+        class BgBackup
+        {
+            public NXOpen.Display.EditBackgroundBuilder.BackgroundType ShadedType;   // 음영 뷰 배경 종류 (Plain / Graduated)
+            public double[] PlainColor;                                              // 단색 배경 RGB (0~1)
+        }
+
+        /// <summary>
+        /// 파트 배경을 흰색 단색으로 변경하고, 원래 값을 돌려줌 (Menu > Preferences > Background 와 같은 기능)
+        ///   ※ 빌더 속성 이름은 미확인 : 저널 녹화 코드로 확인 필요
+        /// </summary>
+        static BgBackup set_bg_white(Part ao_prt)
+        {
+            NXOpen.Display.EditBackgroundBuilder lo_bld = ao_prt.Views.CreateEditBackgroundBuilder();
+            try
+            {
+                BgBackup lo_old = new BgBackup { ShadedType = lo_bld.FullShadedViews, PlainColor = lo_bld.PlainColor };
+
+                lo_bld.FullShadedViews = NXOpen.Display.EditBackgroundBuilder.BackgroundType.Plain;   // 단색
+                lo_bld.PlainColor = new double[] { 1.0, 1.0, 1.0 };                                    // 흰색
+                lo_bld.Commit();
+
+                go_out.WriteLine("배경 흰색으로 변경");
+                return lo_old;
+            }
+            catch (Exception lo_ex)
+            {
+                go_out.WriteLine($"배경 변경 실패: {lo_ex.Message}");
+                return null;
+            }
+            finally
+            {
+                lo_bld.Destroy();
+            }
+        }
+
+        // 배경을 원래 값으로 복원 (변경에 실패해 ao_old 가 null 이면 그대로 둠)
+        static void set_bg_restore(Part ao_prt, BgBackup ao_old)
+        {
+            if (ao_prt == null || ao_old == null) return;
+
+            NXOpen.Display.EditBackgroundBuilder lo_bld = ao_prt.Views.CreateEditBackgroundBuilder();
+            try
+            {
+                lo_bld.FullShadedViews = ao_old.ShadedType;
+                lo_bld.PlainColor = ao_old.PlainColor;
+                lo_bld.Commit();
+                go_out.WriteLine("배경 원래대로 복원");
+            }
+            catch (Exception lo_ex)
+            {
+                go_out.WriteLine($"배경 복원 실패: {lo_ex.Message}");
+            }
+            finally
+            {
+                lo_bld.Destroy();
+            }
         }
 
         /// <summary>
