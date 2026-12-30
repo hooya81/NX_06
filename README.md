@@ -33,10 +33,8 @@
 - `NxUtil_MbomFlow_Close.bat 0` : 열린 문서를 저장하지 않고 NX 종료
 - `NxUtil_MbomFlow_Close.bat 1` : 열린 문서가 있으면 건너뜀, 없으면 종료
 
-## 이미지 / PDF 함수 (Pdf3dBuilder)
+## 이미지 함수 (Pdf3dBuilder)
 - `save_fit_png_a0(prt, png)` : 파트를 Fit → 화면 PNG → A0 가로 PNG (실행 중인 NX 에서만)
-- `save_png_pdf_a0(png, pdf)` : PNG 를 A0 가로 한 장 PDF 로 저장 (PdfSharp 1.50.5147 — 저장소 `lib/PdfSharp/PdfSharp.dll` 직접 참조, NuGet 불필요)
-- NX 안에서 호출하려면 startup 폴더에 `PdfSharp.dll` 도 Core dll 과 함께 복사
 
 ## NX 에 Core dll 설치 (Close 의 문서 확인, Build 의 실행 중인 NX 사용에 필요)
 1. 폴더 생성 : 예) `C:\NX_CUSTOM\startup`
