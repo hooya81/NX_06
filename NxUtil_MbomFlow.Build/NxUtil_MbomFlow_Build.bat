@@ -6,8 +6,17 @@ rem    NxUtil_MbomFlow_Build.bat [ITEM_ID] [REV] [PATH] [NAME]
 rem    예: NxUtil_MbomFlow_Build.bat A1234 A "D:\WORK\A1234" "STOCKER FRAME"
 rem  읽는 파일 : [PATH]\[ITEM_ID].txt
 rem  저장 파일 : [PATH]\[ITEM_ID].prt
+rem  종료 코드 : 0 성공, 1 처리 오류, 8 NX 경로 없음, 9 인자 부족, 10 인자 없음
 rem ============================================================
 
+rem 인자를 하나도 넣지 않은 경우
+if "%~1"=="" (
+    echo 인자가 없습니다. ITEM_ID REV PATH NAME 4개를 넣어 주세요.
+    echo 예: NxUtil_MbomFlow_Build.bat A1234 A "D:\WORK\A1234" "STOCKER FRAME"
+    exit 10
+)
+
+rem 인자가 4개보다 적은 경우
 if "%~4"=="" (
     echo 사용법: NxUtil_MbomFlow_Build.bat [ITEM_ID] [REV] [PATH] [NAME]
     exit 9

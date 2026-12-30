@@ -10,7 +10,7 @@ rem    0 = 종료함, 1 = 열린 문서가 있어 건너뜀, 2 = NX 없음, 9 = 인자 오류
 rem ============================================================
 
 if "%~1"=="" (
-    echo 사용법: NxUtil_MbomFlow_Close.bat 0^|1
+    echo 사용법: NxUtil_MbomFlow_Close.bat 0 또는 1
     exit 9
 )
 
