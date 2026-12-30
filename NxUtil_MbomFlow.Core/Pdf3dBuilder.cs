@@ -155,9 +155,8 @@ namespace NxUtil_MbomFlow.Core
                 }
 
                 go_out.WriteLine($"3D PDF 생성 중 {ls_pdf_file}");
-                BgBackup lo_old_bg = set_bg_white(lo_asy);   // 3D 뷰 배경 흰색 (원래 값은 보관)
-                try { save_pdf3d(lo_asy, ls_pdf_file); }
-                finally { set_bg_restore(lo_asy, lo_old_bg); }   // 원래 배경으로 복원
+                set_bg_white(lo_asy);   // 3D 뷰 배경 흰색 (저장하지 않고 닫으므로 파일에는 남지 않음)
+                save_pdf3d(lo_asy, ls_pdf_file);
                 go_out.WriteLine("3D PDF 생성 완료");
                 return 0;
             }
@@ -231,62 +230,25 @@ namespace NxUtil_MbomFlow.Core
 
         const int gi_BG_PLAIN = 1;   // 음영 뷰 배경 종류 : 1 = 단색(Plain)
 
-        // 배경 원래 값 (복원용)
-        class BgBackup
-        {
-            public NXOpen.Display.Background.Type BgType;   // 배경 종류 (테마 / 단색 / 그라데이션 등)
-            public int ShadedType;        // 음영 뷰 배경 종류
-            public double[] PlainColor;   // 단색 배경 RGB (0~1)
-        }
-
         /// <summary>
-        /// 파트 배경을 흰색 단색으로 변경하고, 원래 값을 돌려줌 (Preferences > Background 와 같은 기능)
-        ///   NXOpen.Display.Background 사용 (Views.CreateBackground 로 만들고 Commit)
+        /// 파트 배경을 흰색 단색으로 변경 (Preferences > Background 와 같은 기능)
+        ///   Light theme 등 테마 배경은 NX Open 으로 읽을 수 없어 복원하지 않음
+        ///   -> 업체별 파일은 이후 저장하지 않고 닫으므로(CloseModified) 변경은 버려짐
         /// </summary>
-        static BgBackup set_bg_white(Part ao_prt)
+        static void set_bg_white(Part ao_prt)
         {
             NXOpen.Display.Background lo_bg = ao_prt.Views.CreateBackground(ao_prt.ModelingViews.WorkView, false);
             try
             {
-                BgBackup lo_old = new BgBackup { BgType = lo_bg.BackgroundType, ShadedType = lo_bg.BackgroundShadedViewsType, PlainColor = lo_bg.PlainColor };
-                go_out.WriteLine($"원래 배경 : 종류 {lo_old.BgType}, 음영 뷰 {lo_old.ShadedType}, 단색 {string.Join(",", lo_old.PlainColor)}");
-
-                lo_bg.BackgroundType = NXOpen.Display.Background.Type.Plain;   // 배경 종류도 단색으로 (테마 배경이면 이걸 바꿔야 적용됨)
-                lo_bg.BackgroundShadedViewsType = gi_BG_PLAIN;          // 단색
-                lo_bg.PlainColor = new double[] { 1.0, 1.0, 1.0 };      // 흰색
+                lo_bg.BackgroundType = NXOpen.Display.Background.Type.Plain;   // 배경 종류 단색
+                lo_bg.BackgroundShadedViewsType = gi_BG_PLAIN;                 // 음영 뷰도 단색
+                lo_bg.PlainColor = new double[] { 1.0, 1.0, 1.0 };             // 흰색
                 lo_bg.Commit();
-
                 go_out.WriteLine("배경 흰색으로 변경");
-                return lo_old;
             }
             catch (Exception lo_ex)
             {
                 go_out.WriteLine($"배경 변경 실패: {lo_ex.Message}");
-                return null;
-            }
-            finally
-            {
-                lo_bg.Destroy();
-            }
-        }
-
-        // 배경을 원래 값으로 복원 (변경에 실패해 ao_old 가 null 이면 그대로 둠)
-        static void set_bg_restore(Part ao_prt, BgBackup ao_old)
-        {
-            if (ao_prt == null || ao_old == null) return;
-
-            NXOpen.Display.Background lo_bg = ao_prt.Views.CreateBackground(ao_prt.ModelingViews.WorkView, false);
-            try
-            {
-                lo_bg.BackgroundType = ao_old.BgType;   // 테마 배경 등 원래 종류로
-                lo_bg.BackgroundShadedViewsType = ao_old.ShadedType;
-                lo_bg.PlainColor = ao_old.PlainColor;
-                lo_bg.Commit();
-                go_out.WriteLine("배경 원래대로 복원");
-            }
-            catch (Exception lo_ex)
-            {
-                go_out.WriteLine($"배경 복원 실패: {lo_ex.Message}");
             }
             finally
             {
