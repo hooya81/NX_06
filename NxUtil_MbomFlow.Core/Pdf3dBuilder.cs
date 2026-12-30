@@ -244,6 +244,7 @@ namespace NxUtil_MbomFlow.Core
                 lo_pub.AttachSvg = true;
                 lo_pub.OutputFilename = as_pdf_file;   // 결과 PDF 경로
                 lo_pub.SetWorkTemplateFile(gs_template);   // 3D PDF 템플릿
+                lo_pub.BackgroundColor = ao_asy.Colors.Find("White");   // 3D PDF 배경색 흰색 (템플릿 지정 뒤에 설정)
 
                 // 템플릿 뷰포트에 보여 줄 뷰 지정 (뷰포트 이름이 템플릿에 없으면 false)
                 if (!lo_pub.SetViewportViewValueOfViewportLabel(gs_VIEWPORT_LABEL, gs_VIEWPORT_VIEW))
