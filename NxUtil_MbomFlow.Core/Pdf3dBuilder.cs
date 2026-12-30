@@ -10,6 +10,8 @@ using NXOpen.UF;
 using SD = System.Drawing;   // NXOpen 이름과 겹치지 않도록 별칭 사용
 using PdfSharp.Drawing;      // PNG -> PDF (NuGet : PdfSharp)
 using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;          // 만들어진 3D PDF 수정 (배경색)
+using PdfSharp.Pdf.Advanced;
 
 namespace NxUtil_MbomFlow.Core
 {
@@ -244,7 +246,7 @@ namespace NxUtil_MbomFlow.Core
                 lo_pub.AttachSvg = true;
                 lo_pub.OutputFilename = as_pdf_file;   // 결과 PDF 경로
                 lo_pub.SetWorkTemplateFile(gs_template);   // 3D PDF 템플릿
-                lo_pub.BackgroundColor = ao_asy.Colors.Find("White");   // 3D PDF 배경색 흰색 (템플릿 지정 뒤에 설정)
+                // lo_pub.BackgroundColor = ao_asy.Colors.Find("White");   // 3D 뷰 배경에는 적용 안 됨 -> 게시 후 set_pdf3d_bg_white 로 처리
 
                 // 템플릿 뷰포트에 보여 줄 뷰 지정 (뷰포트 이름이 템플릿에 없으면 false)
                 if (!lo_pub.SetViewportViewValueOfViewportLabel(gs_VIEWPORT_LABEL, gs_VIEWPORT_VIEW))
@@ -260,6 +262,8 @@ namespace NxUtil_MbomFlow.Core
 
             // 게시 후 PDF 파일이 다 써질 때까지 대기
             if (!chk_file_ready(as_pdf_file, gi_PDF_WAIT_MS)) throw new Exception($"3D PDF 파일이 만들어지지 않았습니다 : {as_pdf_file}");
+
+            set_pdf3d_bg_white(as_pdf_file);   // 3D 뷰 배경을 흰색으로
         }
 
         /// <summary>
@@ -446,6 +450,73 @@ namespace NxUtil_MbomFlow.Core
                 go_out.WriteLine($"A0 PDF 생성 실패: {lo_ex.Message}");
                 return false;
             }
+        }
+
+        /// <summary>
+        /// 3D PDF 의 3D 뷰 배경을 흰색으로 변경. 성공하면 true
+        ///   PDF 안 3D 영역(Subtype /3D)의 처음 뷰(/3DV)와 뷰 목록(/3DD 의 /VA)마다 배경(/BG)을 흰색으로 넣음
+        /// </summary>
+        public static bool set_pdf3d_bg_white(string as_pdf_file)
+        {
+            try
+            {
+                int li_cnt = 0;   // 배경을 바꾼 뷰 개수
+
+                using (PdfDocument lo_doc = PdfReader.Open(as_pdf_file, PdfDocumentOpenMode.Modify))
+                {
+                    foreach (PdfPage lo_page in lo_doc.Pages)
+                    {
+                        PdfArray lo_annots = get_pdf_obj(lo_page.Elements["/Annots"]) as PdfArray;
+                        if (lo_annots == null) continue;
+
+                        foreach (PdfItem lo_item in lo_annots.Elements)
+                        {
+                            PdfDictionary lo_annot = get_pdf_obj(lo_item) as PdfDictionary;
+                            if (lo_annot == null || lo_annot.Elements.GetName("/Subtype") != "/3D") continue;   // 3D 영역만
+
+                            li_cnt += set_view_bg(lo_doc, get_pdf_obj(lo_annot.Elements["/3DV"]) as PdfDictionary);   // 처음 보이는 뷰
+
+                            // 3D 데이터에 들어 있는 뷰 목록 (NX 모델 뷰들)
+                            PdfDictionary lo_3dd = get_pdf_obj(lo_annot.Elements["/3DD"]) as PdfDictionary;
+                            PdfArray lo_views = lo_3dd == null ? null : get_pdf_obj(lo_3dd.Elements["/VA"]) as PdfArray;
+                            if (lo_views == null) continue;
+
+                            foreach (PdfItem lo_view in lo_views.Elements)
+                                li_cnt += set_view_bg(lo_doc, get_pdf_obj(lo_view) as PdfDictionary);
+                        }
+                    }
+
+                    if (li_cnt > 0) lo_doc.Save(as_pdf_file);
+                }
+
+                go_out.WriteLine(li_cnt > 0 ? $"3D 뷰 배경 흰색 변경 : {li_cnt}개 뷰" : "3D 뷰를 찾지 못해 배경을 바꾸지 않았습니다");
+                return li_cnt > 0;
+            }
+            catch (Exception lo_ex)
+            {
+                go_out.WriteLine($"3D 뷰 배경 변경 실패: {lo_ex.Message}");
+                return false;
+            }
+        }
+
+        // 3D 뷰 하나에 흰색 배경(/BG) 넣기. 넣었으면 1
+        static int set_view_bg(PdfDocument ao_doc, PdfDictionary ao_view)
+        {
+            if (ao_view == null) return 0;
+
+            PdfDictionary lo_bg = new PdfDictionary(ao_doc);
+            lo_bg.Elements.SetName("/Type", "/3DBG");
+            lo_bg.Elements.SetName("/CS", "/DeviceRGB");
+            lo_bg.Elements["/C"] = new PdfArray(ao_doc, new PdfReal(1), new PdfReal(1), new PdfReal(1));   // RGB 흰색
+            ao_view.Elements["/BG"] = lo_bg;
+            return 1;
+        }
+
+        // PDF 참조(n 0 R)면 실제 객체로 바꿔서 돌려줌
+        static PdfItem get_pdf_obj(PdfItem ao_item)
+        {
+            PdfReference lo_ref = ao_item as PdfReference;
+            return lo_ref != null ? lo_ref.Value : ao_item;
         }
 
         // 열린 파트 모두 닫기 (별도 세션 전용)
