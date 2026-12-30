@@ -12,7 +12,7 @@ rem  3D PDF 템플릿 : 이 bat 파일과 같은 폴더의 Master_3DPDF_A0.prt
 rem ============================================================
 
 if "%~6"=="" (
-    echo 사용법: NxUtil_MbomFlow_Pdf3d.bat ^<ITEM_ID^> ^<REV^> ^<PATH^> ^<MAINNAME^> ^<WBSCODE^> ^<STATUS^>
+    echo 사용법: NxUtil_MbomFlow_Pdf3d.bat [ITEM_ID] [REV] [PATH] [MAINNAME] [WBSCODE] [STATUS]
     exit 9
 )
 

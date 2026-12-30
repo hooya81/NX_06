@@ -9,7 +9,7 @@ rem  저장 파일 : <PATH>\<ITEM_ID>.prt
 rem ============================================================
 
 if "%~4"=="" (
-    echo 사용법: NxUtil_MbomFlow_Build.bat ^<ITEM_ID^> ^<REV^> ^<PATH^> ^<NAME^>
+    echo 사용법: NxUtil_MbomFlow_Build.bat [ITEM_ID] [REV] [PATH] [NAME]
     exit 9
 )
 
