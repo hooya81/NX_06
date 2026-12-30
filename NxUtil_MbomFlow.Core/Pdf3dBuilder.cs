@@ -229,27 +229,29 @@ namespace NxUtil_MbomFlow.Core
             return lo_prt != null ? Path.GetFileNameWithoutExtension(lo_prt.FullPath) : ao_comp.DisplayName;
         }
 
+        const int gi_BG_PLAIN = 1;   // 음영 뷰 배경 종류 : 1 = 단색(Plain)
+
         // 배경 원래 값 (복원용)
         class BgBackup
         {
-            public NXOpen.Display.EditBackgroundBuilder.BackgroundType ShadedType;   // 음영 뷰 배경 종류 (Plain / Graduated)
-            public double[] PlainColor;                                              // 단색 배경 RGB (0~1)
+            public int ShadedType;        // 음영 뷰 배경 종류
+            public double[] PlainColor;   // 단색 배경 RGB (0~1)
         }
 
         /// <summary>
-        /// 파트 배경을 흰색 단색으로 변경하고, 원래 값을 돌려줌 (Menu > Preferences > Background 와 같은 기능)
-        ///   ※ 빌더 속성 이름은 미확인 : 저널 녹화 코드로 확인 필요
+        /// 파트 배경을 흰색 단색으로 변경하고, 원래 값을 돌려줌 (Preferences > Background 와 같은 기능)
+        ///   NXOpen.Display.Background 사용 (Views.CreateBackground 로 만들고 Commit)
         /// </summary>
         static BgBackup set_bg_white(Part ao_prt)
         {
-            NXOpen.Display.EditBackgroundBuilder lo_bld = ao_prt.Views.CreateEditBackgroundBuilder();
+            NXOpen.Display.Background lo_bg = ao_prt.Views.CreateBackground(ao_prt.ModelingViews.WorkView, false);
             try
             {
-                BgBackup lo_old = new BgBackup { ShadedType = lo_bld.FullShadedViews, PlainColor = lo_bld.PlainColor };
+                BgBackup lo_old = new BgBackup { ShadedType = lo_bg.BackgroundShadedViewsType, PlainColor = lo_bg.PlainColor };
 
-                lo_bld.FullShadedViews = NXOpen.Display.EditBackgroundBuilder.BackgroundType.Plain;   // 단색
-                lo_bld.PlainColor = new double[] { 1.0, 1.0, 1.0 };                                    // 흰색
-                lo_bld.Commit();
+                lo_bg.BackgroundShadedViewsType = gi_BG_PLAIN;          // 단색
+                lo_bg.PlainColor = new double[] { 1.0, 1.0, 1.0 };      // 흰색
+                lo_bg.Commit();
 
                 go_out.WriteLine("배경 흰색으로 변경");
                 return lo_old;
@@ -261,7 +263,7 @@ namespace NxUtil_MbomFlow.Core
             }
             finally
             {
-                lo_bld.Destroy();
+                lo_bg.Destroy();
             }
         }
 
@@ -270,12 +272,12 @@ namespace NxUtil_MbomFlow.Core
         {
             if (ao_prt == null || ao_old == null) return;
 
-            NXOpen.Display.EditBackgroundBuilder lo_bld = ao_prt.Views.CreateEditBackgroundBuilder();
+            NXOpen.Display.Background lo_bg = ao_prt.Views.CreateBackground(ao_prt.ModelingViews.WorkView, false);
             try
             {
-                lo_bld.FullShadedViews = ao_old.ShadedType;
-                lo_bld.PlainColor = ao_old.PlainColor;
-                lo_bld.Commit();
+                lo_bg.BackgroundShadedViewsType = ao_old.ShadedType;
+                lo_bg.PlainColor = ao_old.PlainColor;
+                lo_bg.Commit();
                 go_out.WriteLine("배경 원래대로 복원");
             }
             catch (Exception lo_ex)
@@ -284,7 +286,7 @@ namespace NxUtil_MbomFlow.Core
             }
             finally
             {
-                lo_bld.Destroy();
+                lo_bg.Destroy();
             }
         }
 
