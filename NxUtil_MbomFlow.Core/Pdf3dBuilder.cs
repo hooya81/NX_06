@@ -234,6 +234,7 @@ namespace NxUtil_MbomFlow.Core
         // 배경 원래 값 (복원용)
         class BgBackup
         {
+            public NXOpen.Display.Background.Type BgType;   // 배경 종류 (테마 / 단색 / 그라데이션 등)
             public int ShadedType;        // 음영 뷰 배경 종류
             public double[] PlainColor;   // 단색 배경 RGB (0~1)
         }
@@ -247,8 +248,10 @@ namespace NxUtil_MbomFlow.Core
             NXOpen.Display.Background lo_bg = ao_prt.Views.CreateBackground(ao_prt.ModelingViews.WorkView, false);
             try
             {
-                BgBackup lo_old = new BgBackup { ShadedType = lo_bg.BackgroundShadedViewsType, PlainColor = lo_bg.PlainColor };
+                BgBackup lo_old = new BgBackup { BgType = lo_bg.BackgroundType, ShadedType = lo_bg.BackgroundShadedViewsType, PlainColor = lo_bg.PlainColor };
+                go_out.WriteLine($"원래 배경 : 종류 {lo_old.BgType}, 음영 뷰 {lo_old.ShadedType}, 단색 {string.Join(",", lo_old.PlainColor)}");
 
+                lo_bg.BackgroundType = NXOpen.Display.Background.Type.Plain;   // 배경 종류도 단색으로 (테마 배경이면 이걸 바꿔야 적용됨)
                 lo_bg.BackgroundShadedViewsType = gi_BG_PLAIN;          // 단색
                 lo_bg.PlainColor = new double[] { 1.0, 1.0, 1.0 };      // 흰색
                 lo_bg.Commit();
@@ -275,6 +278,7 @@ namespace NxUtil_MbomFlow.Core
             NXOpen.Display.Background lo_bg = ao_prt.Views.CreateBackground(ao_prt.ModelingViews.WorkView, false);
             try
             {
+                lo_bg.BackgroundType = ao_old.BgType;   // 테마 배경 등 원래 종류로
                 lo_bg.BackgroundShadedViewsType = ao_old.ShadedType;
                 lo_bg.PlainColor = ao_old.PlainColor;
                 lo_bg.Commit();
