@@ -1,0 +1,2 @@
+# bat 파일은 Windows 줄바꿈(CRLF) 그대로 보관 : LF 로 바뀌면 cmd 가 줄을 잘못 읽음
+*.bat -text
